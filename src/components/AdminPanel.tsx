@@ -31,7 +31,10 @@ const EMPTY_PROJECT: Omit<Project, "id"> = {
   role: "",
   role_ar: "",
   role_en: "",
-  videoUrl: ""
+  videoUrl: "",
+  institutionUrl: "",
+  demoAccess_ar: "",
+  demoAccess_en: ""
 };
 
 // Standard predefined icon sets for ease of assignment
@@ -348,7 +351,10 @@ export default function AdminPanel({
       role: proj.role || "",
       role_ar: proj.role_ar || proj.role || "",
       role_en: proj.role_en || "",
-      videoUrl: proj.videoUrl || ""
+      videoUrl: proj.videoUrl || "",
+      institutionUrl: proj.institutionUrl || "",
+      demoAccess_ar: proj.demoAccess_ar || "",
+      demoAccess_en: proj.demoAccess_en || ""
     });
     setTechInput(proj.techTags.join(", "));
   };
@@ -1573,6 +1579,40 @@ export default function AdminPanel({
                             onChange={(e) => setNewProject({ ...newProject, githubUrl: e.target.value })}
                             placeholder="https://github..."
                             className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-300 text-xs font-mono dir-ltr"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-bold text-slate-400">رابط بوابة المؤسسة (اختياري)</label>
+                        <input
+                          type="url"
+                          value={newProject.institutionUrl || ""}
+                          onChange={(e) => setNewProject({ ...newProject, institutionUrl: e.target.value })}
+                          placeholder="https://...?portal=..."
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-300 text-xs font-mono dir-ltr"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-slate-400">حسابات التجربة (عربي)</label>
+                          <textarea
+                            rows={5}
+                            value={newProject.demoAccess_ar || ""}
+                            onChange={(e) => setNewProject({ ...newProject, demoAccess_ar: e.target.value })}
+                            placeholder="اسم مستعار، PIN، كلمة سر المؤسسة..."
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-300 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-slate-400">حسابات التجربة (إنجليزي)</label>
+                          <textarea
+                            rows={5}
+                            value={newProject.demoAccess_en || ""}
+                            onChange={(e) => setNewProject({ ...newProject, demoAccess_en: e.target.value })}
+                            placeholder="Pseudonym, PIN, institution password..."
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-300 text-xs"
                           />
                         </div>
                       </div>

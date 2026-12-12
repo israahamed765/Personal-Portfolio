@@ -65,6 +65,9 @@ export interface Project {
   role_ar?: string;
   role_en?: string;
   videoUrl?: string;
+  institutionUrl?: string;
+  demoAccess_ar?: string;
+  demoAccess_en?: string;
 }
 
 export interface Message {

@@ -10,14 +10,24 @@ function isPlaceholderPortfolio(data) {
   return email.includes("example.com") || ids === "proj1,proj2,proj3";
 }
 
+function projectIds(data) {
+  return (Array.isArray(data?.projects) ? data.projects : []).map((project) => project.id).filter(Boolean);
+}
+
 function pickSafePayload(firestoreData) {
-  if (firestoreData?.personalInfo && !isPlaceholderPortfolio(firestoreData)) {
-    return firestoreData;
+  const live = firestoreData?.personalInfo && !isPlaceholderPortfolio(firestoreData) ? firestoreData : null;
+  const backup = localBackup?.personalInfo && !isPlaceholderPortfolio(localBackup) ? localBackup : null;
+
+  if (live && backup) {
+    const liveIds = new Set(projectIds(live));
+    const backupHasProjectsMissingFromLive = projectIds(backup).some((id) => !liveIds.has(id));
+    if (backupHasProjectsMissingFromLive && projectIds(backup).length >= projectIds(live).length) {
+      return backup;
+    }
+    return live;
   }
-  if (localBackup?.personalInfo && !isPlaceholderPortfolio(localBackup)) {
-    return localBackup;
-  }
-  return firestoreData || localBackup || null;
+
+  return live || backup || firestoreData || localBackup || null;
 }
 
 export default async function handler(req, res) {
