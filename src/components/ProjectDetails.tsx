@@ -1,0 +1,207 @@
+import React, { useEffect } from "react";
+import { ArrowRight, ExternalLink, Github, Lightbulb, Wrench, Award, Link2 } from "lucide-react";
+import { Project } from "../types";
+
+function parseVideoEmbed(raw?: string): { kind: "iframe" | "file"; src: string } | null {
+  if (!raw?.trim()) return null;
+  const url = raw.trim();
+  const youtube = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
+  if (youtube?.[1]) {
+    return { kind: "iframe", src: `https://www.youtube.com/embed/${youtube[1]}?rel=0&modestbranding=1` };
+  }
+  const vimeo = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeo?.[1]) {
+    return { kind: "iframe", src: `https://player.vimeo.com/video/${vimeo[1]}` };
+  }
+  const drive = url.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/);
+  if (drive?.[1]) {
+    return { kind: "iframe", src: `https://drive.google.com/file/d/${drive[1]}/preview` };
+  }
+  if (/^https?:\/\//i.test(url)) {
+    return { kind: "file", src: url };
+  }
+  return null;
+}
+
+interface ProjectDetailsProps {
+  project: Project;
+  accentColor: string;
+  lang: "ar" | "en";
+  onBack: () => void;
+}
+
+function pick(lang: "ar" | "en", ar?: string, en?: string, fallback = "") {
+  const value = lang === "ar" ? ar || en || fallback : en || ar || fallback;
+  return (value || "").trim();
+}
+
+function splitParagraphs(text: string) {
+  return text
+    .replace(/\r\n/g, "\n")
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.replace(/\s*\n\s*/g, " ").trim())
+    .filter(Boolean);
+}
+
+function renderParagraph(paragraph: string, index: number) {
+  if (/^.{2,80}:$/.test(paragraph)) {
+    return (
+      <p key={index} className="pt-1 font-semibold text-stone-800">
+        {paragraph}
+      </p>
+    );
+  }
+
+  const labeled = paragraph.match(/^([^:]{2,70}):\s+(.+)$/);
+  if (labeled) {
+    return (
+      <p key={index}>
+        <span className="font-semibold text-stone-800">{labeled[1]}: </span>
+        {labeled[2]}
+      </p>
+    );
+  }
+
+  return <p key={index}>{paragraph}</p>;
+}
+
+export default function ProjectDetails({ project, accentColor, lang, onBack }: ProjectDetailsProps) {
+  const title = pick(lang, project.title_ar, project.title_en, project.title);
+  const description = pick(lang, project.description_ar, project.description_en, project.description);
+  const problem = pick(lang, project.problem_ar, project.problem_en, project.problem) || description;
+  const solution = pick(lang, project.solution_ar, project.solution_en, project.solution);
+  const impact = pick(lang, project.impact_ar, project.impact_en, project.impact);
+  const role = pick(lang, project.role_ar, project.role_en, project.role);
+
+  const t = {
+    back: lang === "ar" ? "العودة للمشاريع" : "Back to projects",
+    caseStudy: lang === "ar" ? "دراسة حالة" : "Case study",
+    problemTitle: lang === "ar" ? "الفكرة / المشكلة" : "Problem & Context",
+    solutionTitle: lang === "ar" ? "الحل ودوركِ التقني" : "Solution, Role & Tech Stack",
+    impactTitle: lang === "ar" ? "الأثر والنتيجة" : "Impact & Outcomes",
+    linksTitle: lang === "ar" ? "الروابط والتوثيق" : "Live Demo, GitHub & README",
+    roleLabel: lang === "ar" ? "الدور التقني" : "Technical role",
+    techLabel: lang === "ar" ? "التقنيات المستخدمة" : "Tech stack",
+    liveDemo: lang === "ar" ? "المعاينة الحية" : "Live Demo",
+    repo: lang === "ar" ? "مستودع GitHub" : "GitHub Repository",
+    video: lang === "ar" ? "فيديو المشروع" : "Project video",
+    noLinks: lang === "ar" ? "لم تُضف روابط معاينة أو مستودع لهذا المشروع بعد." : "No live demo or GitHub link has been added yet.",
+  };
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  }, [project.id]);
+
+  const video = parseVideoEmbed(project.videoUrl);
+
+  const sections = [
+    { n: "01", icon: Lightbulb, title: t.problemTitle, body: problem },
+    { n: "02", icon: Wrench, title: t.solutionTitle, body: solution, extra: "solution" as const },
+    { n: "03", icon: Award, title: t.impactTitle, body: impact },
+    { n: "04", icon: Link2, title: t.linksTitle, body: "", extra: "links" as const },
+  ];
+
+  return (
+    <main
+      id="project-details"
+      dir={lang === "ar" ? "rtl" : "ltr"}
+      className="min-h-screen bg-[#f7f4ee] pt-24 pb-12 text-start"
+    >
+      <div className="mx-auto w-full max-w-5xl px-4 sm:px-5">
+        <button
+          type="button"
+          onClick={onBack}
+          className="mb-5 inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 shadow-sm transition hover:bg-stone-50"
+        >
+          <ArrowRight className={`h-3.5 w-3.5 ${lang === "en" ? "rotate-180" : ""}`} />
+          {t.back}
+        </button>
+
+        <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-stone-500">{t.caseStudy}</p>
+        <h1 className="font-display text-2xl font-medium leading-snug text-stone-900 sm:text-3xl">
+          {title}
+        </h1>
+        {role && (
+          <p className="mt-2 text-sm font-semibold text-stone-600">
+            {t.roleLabel}: {role}
+          </p>
+        )}
+
+        {video && (
+          <div className="mt-6 overflow-hidden rounded-2xl border border-stone-200 bg-stone-900 shadow-sm">
+            <div className="relative w-full pt-[56.25%]">
+              {video.kind === "iframe" ? (
+                <iframe
+                  src={video.src}
+                  title={title}
+                  className="absolute inset-0 h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              ) : (
+                <video src={video.src} controls playsInline className="absolute inset-0 h-full w-full object-contain bg-stone-900" />
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="mt-6 space-y-5">
+          {sections.map((section) => {
+            if (section.extra !== "links" && section.extra !== "solution" && !section.body) return null;
+            if (section.extra === "solution" && !section.body && !role && !(project.techTags?.length)) return null;
+
+            return (
+              <section key={section.n} className="border-t border-stone-200 pt-4">
+                <div className="mb-2 flex items-center gap-3">
+                  <p className="font-display text-lg text-stone-300">{section.n}</p>
+                  <h2 className="flex items-center gap-2 text-sm font-bold text-stone-900 sm:text-base">
+                    <section.icon className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
+                    {section.title}
+                  </h2>
+                </div>
+                {section.body ? (
+                  <div className="space-y-2 text-[13px] leading-6 text-stone-700 sm:text-sm">
+                    {splitParagraphs(section.body).map((paragraph, index) => renderParagraph(paragraph, index))}
+                  </div>
+                ) : null}
+
+                {section.extra === "solution" && project.techTags?.length > 0 && (
+                  <div className={section.body ? "mt-4" : ""}>
+                    <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-stone-500">{t.techLabel}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {project.techTags.map((tag) => (
+                        <span key={tag} className="rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-700">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {section.extra === "links" && (
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    {project.demoUrl && (
+                      <a href={project.demoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-sm" style={{ backgroundColor: accentColor }}>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        {t.liveDemo}
+                      </a>
+                    )}
+                    {project.githubUrl && (
+                      <a href={project.githubUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-bold text-stone-800">
+                        <Github className="h-3.5 w-3.5" />
+                        {t.repo}
+                      </a>
+                    )}
+                    {!project.demoUrl && !project.githubUrl && (
+                      <p className="text-sm text-stone-500">{t.noLinks}</p>
+                    )}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </main>
+  );
+}

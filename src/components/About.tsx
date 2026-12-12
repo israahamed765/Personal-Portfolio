@@ -67,24 +67,24 @@ export default function About({ personalInfo, accentColor, lang }: AboutProps) {
     <section 
       id="about" 
       dir={lang === "ar" ? "rtl" : "ltr"} 
-      className="py-24 bg-white dark:bg-slate-900/50 relative border-t border-slate-200 dark:border-slate-900 border-b border-slate-100 dark:border-slate-950 transition-colors duration-300"
+      className="py-12 sm:py-16 bg-white dark:bg-slate-900/50 relative border-t border-slate-200 dark:border-slate-900 border-b border-slate-100 dark:border-slate-950 transition-colors duration-300"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-5">
         
         {/* Section Title */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="space-y-4">
-            <span className="text-xs font-bold uppercase tracking-widest bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-4 py-1.5 rounded-full border border-slate-200 dark:border-slate-700/60 inline-flex items-center gap-1.5">
+        <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+          <div className="space-y-3">
+            <span className="text-[10px] font-bold uppercase tracking-widest bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700/60 inline-flex items-center gap-1.5">
               <User className="h-3.5 w-3.5" style={{ color: accentColor }} />
               {t.badge}
             </span>
-            <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white">{t.sectionTitle}</h2>
+            <h2 className="font-display text-2xl sm:text-3xl font-medium text-stone-900">{t.sectionTitle}</h2>
             <div className="w-16 h-1 mx-auto rounded-full" style={{ backgroundColor: accentColor }} />
           </div>
         </div>
 
         {/* Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           
           {/* Quick Statistics/Info Cards */}
           <div className="lg:col-span-5 space-y-6">
@@ -141,7 +141,7 @@ export default function About({ personalInfo, accentColor, lang }: AboutProps) {
           {/* Biography Paragraphs */}
           <div className="lg:col-span-7 space-y-6 rtl:text-right ltr:text-left">
             <div className="bg-slate-50/50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800/60 rounded-3xl p-6 sm:p-8 shadow-lg">
-              <h3 className="text-2xl font-extrabold text-slate-900 dark:text-white mb-6">{t.careerHeading}</h3>
+              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mb-4">{t.careerHeading}</h3>
               
               <div className="text-slate-750 dark:text-slate-300 space-y-4 text-sm sm:text-base leading-relaxed font-medium whitespace-pre-wrap">
                 {t.aboutText}

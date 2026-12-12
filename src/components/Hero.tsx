@@ -32,42 +32,42 @@ export default function Hero({ personalInfo, accentColor, lang }: HeroProps) {
     <section
       id="hero"
       dir={lang === "ar" ? "rtl" : "ltr"}
-      className="relative min-h-screen pt-32 pb-16 flex items-center justify-center overflow-hidden bg-gradient-to-b from-slate-50 via-slate-100 to-slate-200 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-colors duration-300"
+      className="relative min-h-[100svh] pt-24 pb-12 sm:pt-28 sm:pb-14 flex items-center justify-center overflow-hidden bg-gradient-to-b from-slate-50 via-slate-100 to-slate-200 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-colors duration-300"
     >
       {/* Decorative Blur Spheres */}
       <div className="absolute top-1/4 right-0 w-72 h-72 rounded-full blur-3xl -z-10 animate-pulse duration-[8000ms]" style={{ backgroundColor: `${accentColor}15` }} />
       <div className="absolute bottom-1/4 left-0 w-80 h-80 bg-blue-550/10 rounded-full blur-3xl -z-10 animate-pulse duration-[6000ms]" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <div className="max-w-5xl mx-auto px-4 sm:px-5 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           
           {/* Text Content */}
-          <div className="lg:col-span-7 rtl:text-right ltr:text-left space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800/80 border border-slate-350 dark:border-slate-700/50 text-xs sm:text-sm font-bold tracking-wide text-slate-805 dark:text-slate-200">
-              <span className="w-2h-2 w-2 h-2 rounded-full animate-ping" style={{ backgroundColor: accentColor }} />
+          <div className="lg:col-span-7 rtl:text-right ltr:text-left space-y-4">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-stone-300 text-[11px] sm:text-xs font-bold tracking-[0.18em] uppercase text-stone-700 shadow-sm">
+              <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: accentColor }} />
               <span>{t.badge}</span>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 dark:text-white leading-tight">
-              {t.welcome} <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r" style={{ backgroundImage: `linear-gradient(to left, #0f172a, ${accentColor})` }}>
+            <h1 className="text-stone-900 leading-[1.2]">
+              <span className="block text-[11px] sm:text-xs font-bold tracking-[0.18em] uppercase text-stone-500 mb-2">{t.welcome}</span>
+              <span className="font-display italic text-3xl sm:text-4xl lg:text-5xl" style={{ color: accentColor }}>
                 {t.name}
               </span>
             </h1>
 
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-700 dark:text-slate-300">
+            <h2 className="text-base sm:text-lg font-semibold text-stone-700">
               {t.title}
             </h2>
 
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
+            <p className="text-sm sm:text-[15px] text-stone-600 max-w-xl leading-7">
               {t.bio}
             </p>
 
             {/* CTA Buttons */}
-            <div className="flex flex-wrap gap-4 pt-4 rtl:justify-start ltr:justify-start">
+            <div className="flex flex-wrap gap-3 pt-2 rtl:justify-start ltr:justify-start">
               <a
                 href="#contact"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl text-white font-bold text-sm shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-white font-bold text-xs sm:text-sm shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 active:scale-95"
                 style={{ backgroundColor: accentColor }}
               >
                 <MessageSquare className="h-4 w-4" />
@@ -80,7 +80,7 @@ export default function Hero({ personalInfo, accentColor, lang }: HeroProps) {
                   href={personalInfo.cvUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-705 text-slate-700 dark:text-slate-200 dark:hover:text-white font-bold text-sm transition-all duration-300 shadow-sm"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-705 text-slate-700 dark:text-slate-200 dark:hover:text-white font-bold text-xs sm:text-sm transition-all duration-300 shadow-sm"
                 >
                   <Download className="h-4 w-4" />
                   {t.downloadCV}
@@ -88,7 +88,7 @@ export default function Hero({ personalInfo, accentColor, lang }: HeroProps) {
               ) : (
                 <button
                   onClick={() => alert(t.cvAlert)}
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-slate-200/50 border border-slate-300 hover:bg-slate-200 dark:bg-slate-800/50 dark:border-slate-700/50 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold text-sm transition-all duration-300"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-200/50 border border-slate-300 hover:bg-slate-200 dark:bg-slate-800/50 dark:border-slate-700/50 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold text-xs sm:text-sm transition-all duration-300"
                 >
                   <Download className="h-4 w-4" />
                   {t.noCV}
@@ -126,7 +126,7 @@ export default function Hero({ personalInfo, accentColor, lang }: HeroProps) {
 
           {/* Profile Picture / Background Graphic */}
           <div className="lg:col-span-5 flex justify-center lg:justify-end">
-            <div className="relative w-72 h-72 sm:w-85 sm:h-85 lg:w-96 lg:h-96 group">
+            <div className="relative w-52 h-52 sm:w-64 sm:h-64 lg:w-72 lg:h-72 group">
               
               {/* Outer Glowing Border */}
               <div 
@@ -176,7 +176,7 @@ export default function Hero({ personalInfo, accentColor, lang }: HeroProps) {
               </div>
 
               {/* Float Mini Card Accent */}
-              <div className="absolute -bottom-5 -right-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl shadow-2xl flex items-center gap-3 backdrop-blur-md max-w-[200px]">
+              <div className="absolute -bottom-3 -right-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5 rounded-xl shadow-lg flex items-center gap-2 backdrop-blur-md max-w-[160px]">
                 <div className="p-2 bg-emerald-500/10 text-emerald-500 rounded-xl">
                   <span className="w-2.5 h-2.5 bg-emerald-500 rounded-full inline-block animate-pulse" />
                 </div>

@@ -51,6 +51,20 @@ export interface Project {
   title_en?: string;
   description_ar?: string;
   description_en?: string;
+  // Case-study sections (optional; existing description is never discarded)
+  problem?: string;
+  problem_ar?: string;
+  problem_en?: string;
+  solution?: string;
+  solution_ar?: string;
+  solution_en?: string;
+  impact?: string;
+  impact_ar?: string;
+  impact_en?: string;
+  role?: string;
+  role_ar?: string;
+  role_en?: string;
+  videoUrl?: string;
 }
 
 export interface Message {

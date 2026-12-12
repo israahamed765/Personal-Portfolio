@@ -32,9 +32,17 @@ async function startServer() {
     fs.mkdirSync(dataDir, { recursive: true });
   }
 
+  const isPlaceholderPortfolio = (data: any) => {
+    const email = String(data?.personalInfo?.email || "");
+    const ids = (Array.isArray(data?.projects) ? data.projects : []).map((p: any) => p.id).join(",");
+    return email.includes("example.com") || ids === "proj1,proj2,proj3";
+  };
+
+  let firestoreReadCooldownUntil = 0;
+
   // --- API Routes ---
 
-  // 1. Get Portfolio Data
+  // 1. Get Portfolio Data (read-only: never write sample/local data back to Firestore)
   app.get("/api/portfolio", async (req, res) => {
     try {
       let localData: any = null;
@@ -44,45 +52,43 @@ async function startServer() {
         } catch (e) {
           console.error("Error reading local active data:", e);
         }
-      } else if (fs.existsSync(defaultPath)) {
-        try {
-          localData = JSON.parse(fs.readFileSync(defaultPath, "utf8"));
-        } catch (e) {
-          console.error("Error reading default data:", e);
+      }
+
+      const now = Date.now();
+      if (now < firestoreReadCooldownUntil) {
+        if (localData && !isPlaceholderPortfolio(localData)) {
+          return res.json(localData);
         }
+        return res.status(503).json({ error: "Firestore quota cooldown; keeping client cache" });
       }
 
       try {
         const firestoreData: any = await getDocument("portfolio/active");
-        if (firestoreData) {
-          if (localData && localData.personalInfo && localData.personalInfo.avatarUrl &&
-              (!firestoreData.personalInfo || !firestoreData.personalInfo.avatarUrl)) {
-            if (!firestoreData.personalInfo) {
-              firestoreData.personalInfo = {};
-            }
-            firestoreData.personalInfo.avatarUrl = localData.personalInfo.avatarUrl;
-            await setDocument("portfolio/active", firestoreData);
-            console.log("[Firebase] Successfully merged and uploaded local avatar copy to Firestore active document.");
+        if (firestoreData && firestoreData.personalInfo) {
+          if (!isPlaceholderPortfolio(firestoreData)) {
+            fs.writeFileSync(activePath, JSON.stringify(firestoreData, null, 2), "utf8");
+            return res.json(firestoreData);
           }
-
+          console.warn("[Firebase] Live document looks like sample data; not replacing a real local backup.");
+          if (localData && !isPlaceholderPortfolio(localData)) {
+            return res.json(localData);
+          }
           return res.json(firestoreData);
         }
       } catch (dbErr) {
+        const errMsg = dbErr instanceof Error ? dbErr.message : String(dbErr);
         handleFirestoreError(dbErr, "get", "portfolio/active");
-        console.warn("[Firebase] Firestore load failed, using cache fallback:", dbErr);
+        if (/quota|RESOURCE_EXHAUSTED|429/i.test(errMsg)) {
+          firestoreReadCooldownUntil = now + 2 * 60 * 60 * 1000;
+          console.warn("[Firebase] Quota exceeded. Pausing Firestore reads for 2 hours.");
+        }
+        console.warn("[Firebase] Firestore load failed, using local backup only:", dbErr);
       }
 
-      if (localData) {
-        try {
-          await setDocument("portfolio/active", localData);
-          console.log("[Firebase] Cache bootstrapped into Firestore from local backup.");
-        } catch (e) {
-          handleFirestoreError(e, "write", "portfolio/active");
-        }
+      if (localData && !isPlaceholderPortfolio(localData)) {
         return res.json(localData);
-      } else {
-        return res.status(404).json({ error: "Portfolio data not found" });
       }
+      return res.status(503).json({ error: "Portfolio unavailable; refusing to serve sample fallback" });
     } catch (error) {
       console.error("Error loading portfolio data:", error);
       return res.status(500).json({ error: "Internal server error" });
@@ -93,6 +99,9 @@ async function startServer() {
   app.post("/api/portfolio", async (req, res) => {
     try {
       const data = req.body;
+      if (isPlaceholderPortfolio(data)) {
+        return res.status(400).json({ error: "Refusing to save placeholder portfolio data" });
+      }
 
       // 1. Always save locally as a backup
       fs.writeFileSync(activePath, JSON.stringify(data, null, 2), "utf8");

@@ -125,18 +125,18 @@ export default function Contact({ personalInfo, accentColor, lang }: ContactProp
     <section 
       id="contact" 
       dir={lang === "ar" ? "rtl" : "ltr"} 
-      className="py-24 bg-white dark:bg-gradient-to-b dark:from-slate-900 dark:to-slate-950 border-t border-slate-200 dark:border-slate-800 relative transition-colors duration-300"
+      className="py-12 sm:py-16 bg-white dark:bg-gradient-to-b dark:from-slate-900 dark:to-slate-950 border-t border-slate-200 dark:border-slate-800 relative transition-colors duration-300"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-5">
         
         {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="space-y-4 font-sans">
-            <span className="text-xs font-bold uppercase tracking-widest bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-4 py-1.5 rounded-full border border-slate-200 dark:border-slate-700/60 inline-flex items-center gap-1.5">
+        <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+          <div className="space-y-3 font-sans">
+            <span className="text-[10px] font-bold uppercase tracking-widest bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700/60 inline-flex items-center gap-1.5">
               <MessageSquareShare className="h-3.5 w-3.5" style={{ color: accentColor }} />
               {t.badge}
             </span>
-            <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white">{t.heading}</h2>
+            <h2 className="font-display text-2xl sm:text-3xl font-medium text-stone-900">{t.heading}</h2>
             <p className="text-slate-500 dark:text-slate-400 text-sm max-w-lg mx-auto">{t.desc}</p>
             <div className="w-16 h-1 mx-auto rounded-full mt-2" style={{ backgroundColor: accentColor }} />
           </div>

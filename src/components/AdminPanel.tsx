@@ -8,6 +8,32 @@ import {
 } from "lucide-react";
 import { PortfolioData, PersonalInfo, Skill, Project, Message } from "../types";
 
+const EMPTY_PROJECT: Omit<Project, "id"> = {
+  title: "",
+  title_ar: "",
+  title_en: "",
+  description: "",
+  description_ar: "",
+  description_en: "",
+  imageUrl: "",
+  demoUrl: "",
+  githubUrl: "",
+  techTags: [],
+  problem: "",
+  problem_ar: "",
+  problem_en: "",
+  solution: "",
+  solution_ar: "",
+  solution_en: "",
+  impact: "",
+  impact_ar: "",
+  impact_en: "",
+  role: "",
+  role_ar: "",
+  role_en: "",
+  videoUrl: ""
+};
+
 // Standard predefined icon sets for ease of assignment
 const SKILL_ICONS = [
   { name: "Code", label: "مطور كود" },
@@ -64,18 +90,7 @@ export default function AdminPanel({
     iconName: "Code"
   });
 
-  const [newProject, setNewProject] = useState<Omit<Project, "id">>({
-    title: "",
-    title_ar: "",
-    title_en: "",
-    description: "",
-    description_ar: "",
-    description_en: "",
-    imageUrl: "",
-    demoUrl: "",
-    githubUrl: "",
-    techTags: []
-  });
+  const [newProject, setNewProject] = useState<Omit<Project, "id">>({ ...EMPTY_PROJECT });
   const [techInput, setTechInput] = useState("");
 
   const [editingSkillId, setEditingSkillId] = useState<string | null>(null);
@@ -302,18 +317,7 @@ export default function AdminPanel({
 
     const updated = [...projects, added];
     setProjects(updated);
-    setNewProject({
-      title: "",
-      title_ar: "",
-      title_en: "",
-      description: "",
-      description_ar: "",
-      description_en: "",
-      imageUrl: "",
-      demoUrl: "",
-      githubUrl: "",
-      techTags: []
-    });
+    setNewProject({ ...EMPTY_PROJECT });
     setTechInput("");
     handleSaveAll(personal, skills, updated);
   };
@@ -321,6 +325,7 @@ export default function AdminPanel({
   const handleStartEditProject = (proj: Project) => {
     setEditingProjectId(proj.id);
     setNewProject({
+      ...EMPTY_PROJECT,
       title: proj.title,
       title_ar: proj.title_ar || proj.title,
       title_en: proj.title_en || "",
@@ -330,7 +335,20 @@ export default function AdminPanel({
       imageUrl: proj.imageUrl,
       demoUrl: proj.demoUrl,
       githubUrl: proj.githubUrl,
-      techTags: proj.techTags
+      techTags: proj.techTags,
+      problem: proj.problem || "",
+      problem_ar: proj.problem_ar || proj.problem || "",
+      problem_en: proj.problem_en || "",
+      solution: proj.solution || "",
+      solution_ar: proj.solution_ar || proj.solution || "",
+      solution_en: proj.solution_en || "",
+      impact: proj.impact || "",
+      impact_ar: proj.impact_ar || proj.impact || "",
+      impact_en: proj.impact_en || "",
+      role: proj.role || "",
+      role_ar: proj.role_ar || proj.role || "",
+      role_en: proj.role_en || "",
+      videoUrl: proj.videoUrl || ""
     });
     setTechInput(proj.techTags.join(", "));
   };
@@ -364,36 +382,14 @@ export default function AdminPanel({
 
     setProjects(updated);
     setEditingProjectId(null);
-    setNewProject({
-      title: "",
-      title_ar: "",
-      title_en: "",
-      description: "",
-      description_ar: "",
-      description_en: "",
-      imageUrl: "",
-      demoUrl: "",
-      githubUrl: "",
-      techTags: []
-    });
+    setNewProject({ ...EMPTY_PROJECT });
     setTechInput("");
     handleSaveAll(personal, skills, updated);
   };
 
   const handleCancelEditProject = () => {
     setEditingProjectId(null);
-    setNewProject({
-      title: "",
-      title_ar: "",
-      title_en: "",
-      description: "",
-      description_ar: "",
-      description_en: "",
-      imageUrl: "",
-      demoUrl: "",
-      githubUrl: "",
-      techTags: []
-    });
+    setNewProject({ ...EMPTY_PROJECT });
     setTechInput("");
   };
 
@@ -402,18 +398,7 @@ export default function AdminPanel({
     setProjects(updated);
     if (editingProjectId === id) {
       setEditingProjectId(null);
-      setNewProject({
-        title: "",
-        title_ar: "",
-        title_en: "",
-        description: "",
-        description_ar: "",
-        description_en: "",
-        imageUrl: "",
-        demoUrl: "",
-        githubUrl: "",
-        techTags: []
-      });
+      setNewProject({ ...EMPTY_PROJECT });
       setTechInput("");
     }
     handleSaveAll(personal, skills, updated);
@@ -1447,6 +1432,103 @@ export default function AdminPanel({
                             className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-slate-200 text-xs leading-relaxed"
                           />
                         </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-slate-400">1. الفكرة / المشكلة (عربي)</label>
+                        <textarea
+                          value={newProject.problem_ar || ""}
+                          onChange={(e) => setNewProject({ ...newProject, problem_ar: e.target.value, problem: e.target.value })}
+                          rows={4}
+                          placeholder="لماذا وُجد المشروع؟ من الفئة المستهدفة؟ ما الصعوبة الحالية؟"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-slate-200 text-xs leading-relaxed"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-bold text-slate-400">Problem & Context (English)</label>
+                        <textarea
+                          value={newProject.problem_en || ""}
+                          onChange={(e) => setNewProject({ ...newProject, problem_en: e.target.value })}
+                          rows={3}
+                          placeholder="Why does this project exist? Who is it for? What was the pain?"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-slate-200 text-xs leading-relaxed"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-slate-400">دوركِ التقني (عربي)</label>
+                          <input
+                            type="text"
+                            value={newProject.role_ar || ""}
+                            onChange={(e) => setNewProject({ ...newProject, role_ar: e.target.value, role: e.target.value })}
+                            placeholder="Full-Stack / واجهات / Backend"
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[10px] font-bold text-slate-400">Technical role (EN)</label>
+                          <input
+                            type="text"
+                            value={newProject.role_en || ""}
+                            onChange={(e) => setNewProject({ ...newProject, role_en: e.target.value })}
+                            placeholder="Full-Stack, Front-end, API..."
+                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-slate-400">2. الحل ودوركِ التقني (عربي)</label>
+                        <textarea
+                          value={newProject.solution_ar || ""}
+                          onChange={(e) => setNewProject({ ...newProject, solution_ar: e.target.value, solution: e.target.value })}
+                          rows={4}
+                          placeholder="كيف حللتِ المشكلة؟ المعمارية؟ 2–4 ميزات تقنية جوهرية، واربطي كل تقنية بوظيفتها."
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-slate-200 text-xs leading-relaxed"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-bold text-slate-400">Solution, Role & Tech (English)</label>
+                        <textarea
+                          value={newProject.solution_en || ""}
+                          onChange={(e) => setNewProject({ ...newProject, solution_en: e.target.value })}
+                          rows={3}
+                          placeholder="How did you solve it? Architecture, key features, and why each technology."
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-slate-200 text-xs leading-relaxed"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-slate-400">3. الأثر والنتيجة (عربي)</label>
+                        <textarea
+                          value={newProject.impact_ar || ""}
+                          onChange={(e) => setNewProject({ ...newProject, impact_ar: e.target.value, impact: e.target.value })}
+                          rows={3}
+                          placeholder="نتيجة فعلية: منشور ويعمل، تحسين أمان، اختصار خطوات، تخرج/هاكاثون... بدون أرقام وهمية."
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-slate-200 text-xs leading-relaxed"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-[10px] font-bold text-slate-400">Impact & Outcomes (English)</label>
+                        <textarea
+                          value={newProject.impact_en || ""}
+                          onChange={(e) => setNewProject({ ...newProject, impact_en: e.target.value })}
+                          rows={3}
+                          placeholder="Real outcome: deployed, safer flow, fewer steps, capstone/hackathon..."
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-slate-200 text-xs leading-relaxed"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-slate-400">رابط فيديو / عرض (اختياري)</label>
+                        <input
+                          type="url"
+                          value={newProject.videoUrl || ""}
+                          onChange={(e) => setNewProject({ ...newProject, videoUrl: e.target.value })}
+                          placeholder="https://youtu.be/... أو رابط Drive"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-300 text-xs font-mono dir-ltr"
+                        />
                       </div>
 
                       <div className="space-y-1">

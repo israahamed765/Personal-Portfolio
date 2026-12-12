@@ -1,4 +1,24 @@
+import { createRequire } from "node:module";
 import { getDocument, setDocument } from "../lib/firestore.js";
+
+const require = createRequire(import.meta.url);
+const localBackup = require("../src/data/portfolio-active.json");
+
+function isPlaceholderPortfolio(data) {
+  const email = String(data?.personalInfo?.email || "");
+  const ids = (Array.isArray(data?.projects) ? data.projects : []).map((project) => project.id).join(",");
+  return email.includes("example.com") || ids === "proj1,proj2,proj3";
+}
+
+function pickSafePayload(firestoreData) {
+  if (firestoreData?.personalInfo && !isPlaceholderPortfolio(firestoreData)) {
+    return firestoreData;
+  }
+  if (localBackup?.personalInfo && !isPlaceholderPortfolio(localBackup)) {
+    return localBackup;
+  }
+  return firestoreData || localBackup || null;
+}
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -6,17 +26,29 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === "GET") {
-      const data = await getDocument("portfolio/active");
-      if (!data) {
-        return res.status(404).json({ error: "Portfolio data not found" });
+      try {
+        const data = await getDocument("portfolio/active");
+        const payload = pickSafePayload(data);
+        if (!payload) {
+          return res.status(404).json({ error: "Portfolio data not found" });
+        }
+        return res.status(200).json(payload);
+      } catch (error) {
+        console.error("[api/portfolio] Firestore GET failed:", error);
+        if (localBackup?.personalInfo && !isPlaceholderPortfolio(localBackup)) {
+          return res.status(200).json(localBackup);
+        }
+        return res.status(503).json({ error: "Portfolio unavailable" });
       }
-      return res.status(200).json(data);
     }
 
     if (req.method === "POST") {
       const data = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
       if (!data || typeof data !== "object") {
         return res.status(400).json({ error: "Invalid portfolio payload" });
+      }
+      if (isPlaceholderPortfolio(data)) {
+        return res.status(400).json({ error: "Refusing to save placeholder portfolio data" });
       }
       await setDocument("portfolio/active", data);
       return res.status(200).json({ success: true, message: "Portfolio updated successfully" });

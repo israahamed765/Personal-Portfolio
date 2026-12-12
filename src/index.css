@@ -1,11 +1,18 @@
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght=300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght=300;400;500;600;700;800&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap");
 @import "tailwindcss";
 
 @variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Cairo", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", "Cairo", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "El Messiri", "IBM Plex Sans Arabic", serif;
   --font-mono: ui-monospace, monospace;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 :root {
@@ -26,11 +33,18 @@
   --scroll-track: #f1f5f9;
   --scroll-thumb: #cbd5e1;
   --scroll-thumb-hover: #94a3b8;
-  --bg-hero: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 50%, #e2e8f0 100%);
+  --bg-hero: linear-gradient(180deg, #f7f4ee 0%, #f3eee4 50%, #ebe4d6 100%);
 }
 
 html {
   scroll-behavior: smooth;
+  font-size: 14px;
+}
+
+@media (min-width: 640px) {
+  html {
+    font-size: 15px;
+  }
 }
 
 body {
@@ -38,6 +52,7 @@ body {
   background-color: var(--bg-app);
   color: var(--text-main);
   transition: background-color 0.3s ease, color 0.3s ease;
+  overflow-x: hidden;
 }
 
 /* Custom scrollbars for a clean tech aesthetic */
@@ -264,8 +279,8 @@ body, p, span, h1, h2, h3, h4, h5, h6, a, li, label, div {
 html,
 body,
 html body {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
+  background-color: #f7f4ee !important;
+  color: #1c1917 !important;
 }
 
 p,

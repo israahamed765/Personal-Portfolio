@@ -8,8 +8,16 @@ import Hero from "./components/Hero";
 import About from "./components/About";
 import Skills from "./components/Skills";
 import Projects from "./components/Projects";
+import ProjectDetails from "./components/ProjectDetails";
 import Contact from "./components/Contact";
 import AdminPanel from "./components/AdminPanel";
+
+function isPlaceholderPortfolio(data: PortfolioData | null | undefined) {
+  if (!data?.personalInfo) return true;
+  const email = String(data.personalInfo.email || "");
+  const ids = (data.projects || []).map((project) => project.id).join(",");
+  return email.includes("example.com") || ids === "proj1,proj2,proj3";
+}
 
 export default function App() {
   const [portfolioData, setPortfolioData] = useState<PortfolioData>(defaultPortfolio as PortfolioData);
@@ -18,6 +26,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
 
   const [lang, setLang] = useState<"ar" | "en">(encodeURI(localStorage.getItem("portfolio_lang") || "ar") as "ar" | "en");
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
 
   // Sync language attribute to document roots
   useEffect(() => {
@@ -31,6 +40,16 @@ export default function App() {
   useEffect(() => {
     const root = window.document.documentElement;
     root.classList.remove("dark");
+  }, []);
+
+  useEffect(() => {
+    const syncProjectFromHash = () => {
+      const match = window.location.hash.match(/^#project\/(.+)$/);
+      setActiveProjectId(match ? decodeURIComponent(match[1]) : null);
+    };
+    syncProjectFromHash();
+    window.addEventListener("hashchange", syncProjectFromHash);
+    return () => window.removeEventListener("hashchange", syncProjectFromHash);
   }, []);
 
   // Initialize and load active data
@@ -55,16 +74,8 @@ export default function App() {
     fetchLatestPortfolio();
   }, []);
 
-  // 4. Periodically poll for updates across devices (only when admin panel is NOT open to avoid interrupting active changes)
-  useEffect(() => {
-    if (isAdminOpen) return;
-    
-    const interval = setInterval(() => {
-      fetchLatestPortfolio();
-    }, 6000); // Poll once every 6 seconds.
-    
-    return () => clearInterval(interval);
-  }, [isAdminOpen]);
+  // Do not poll Firestore on an interval — it burns the free daily read quota
+  // and can replace a good local cache with empty/default data.
 
   const fetchLatestPortfolio = async () => {
     try {
@@ -73,8 +84,21 @@ export default function App() {
       if (response.ok && contentType.includes("application/json")) {
         const latestData = await response.json();
         if (latestData && latestData.personalInfo) {
-          setPortfolioData(latestData);
-          localStorage.setItem("portfolio_local_data", JSON.stringify(latestData));
+          const cachedRaw = localStorage.getItem("portfolio_local_data");
+          let cached: PortfolioData | null = null;
+          try {
+            cached = cachedRaw ? JSON.parse(cachedRaw) : null;
+          } catch {
+            cached = null;
+          }
+          const incomingIsSample = isPlaceholderPortfolio(latestData);
+          const cachedIsReal = cached && !isPlaceholderPortfolio(cached);
+          if (incomingIsSample && cachedIsReal) {
+            setPortfolioData(cached);
+          } else {
+            setPortfolioData(latestData);
+            localStorage.setItem("portfolio_local_data", JSON.stringify(latestData));
+          }
         }
       }
     } catch (error) {
@@ -115,6 +139,15 @@ export default function App() {
     sessionStorage.removeItem("portfolio_admin");
   };
 
+  useEffect(() => {
+    if (activeProjectId) return;
+    if (window.location.hash === "#projects") {
+      requestAnimationFrame(() => {
+        document.getElementById("projects")?.scrollIntoView({ behavior: "smooth" });
+      });
+    }
+  }, [activeProjectId]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-center">
@@ -126,9 +159,21 @@ export default function App() {
 
   const { personalInfo, skills, projects } = portfolioData;
   const accentColor = personalInfo.accentColor || "#f97316";
+  const activeProject = projects.find((project) => project.id === activeProjectId) || null;
+
+  const openProject = (projectId: string) => {
+    window.location.hash = `project/${encodeURIComponent(projectId)}`;
+  };
+
+  const closeProject = () => {
+    window.location.hash = "projects";
+  };
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden text-right select-none select-text selection:bg-orange-500/30 selection:text-orange-200 bg-white text-slate-800 transition-colors duration-300">
+    <div
+      dir={lang === "ar" ? "rtl" : "ltr"}
+      className="relative min-h-screen overflow-x-hidden text-start select-none select-text selection:bg-orange-500/25 selection:text-orange-900 bg-[#f7f4ee] text-stone-800 transition-colors duration-300"
+    >
       
       {/* Background Grid Pattern */}
       <div className="fixed inset-0 bg-[linear-gradient(to_right,#1e293b08_1px,transparent_1px),linear-gradient(to_bottom,#1e293b08_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none -z-20" />
@@ -144,36 +189,36 @@ export default function App() {
         avatarUrl={personalInfo.avatarUrl}
       />
 
-      {/* Hero Overview */}
-      <Hero personalInfo={personalInfo} accentColor={accentColor} lang={lang} />
-
-      {/* About Profile Summary */}
-      <About personalInfo={personalInfo} accentColor={accentColor} lang={lang} />
-
-      {/* Skills Proficiency Grid */}
-      <Skills skills={skills} accentColor={accentColor} lang={lang} />
-
-      {/* Projects Grid Showcase */}
-      <Projects projects={projects} accentColor={accentColor} lang={lang} />
-
-      {/* Contact Guest Form */}
-      <Contact personalInfo={personalInfo} accentColor={accentColor} lang={lang} />
-
-      {/* Footer Copyright */}
-      <footer className="py-8 bg-slate-100 border-t border-slate-200 text-center text-xs text-slate-505 font-mono transition-colors duration-300 font-semibold">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p dir={lang === "ar" ? "rtl" : "ltr"} className="font-sans">
-            {lang === "ar" 
-              ? `طُوِّر بكل شغف بواسطة إسراء حمد © ${new Date().getFullYear()}` 
-              : `Developed with absolute passion by Israa Hamad © ${new Date().getFullYear()}`}
-          </p>
-          <div className="flex gap-4">
-            <a href="#hero" className="hover:text-slate-900 transition-colors">{lang === "ar" ? "الرئيسية" : "Home"}</a>
-            <a href="#about" className="hover:text-slate-900 transition-colors">{lang === "ar" ? "عني" : "About"}</a>
-            <a href="#projects" className="hover:text-slate-900 transition-colors">{lang === "ar" ? "المشاريع" : "Projects"}</a>
-          </div>
-        </div>
-      </footer>
+      {activeProject ? (
+        <ProjectDetails
+          project={activeProject}
+          accentColor={accentColor}
+          lang={lang}
+          onBack={closeProject}
+        />
+      ) : (
+        <>
+          <Hero personalInfo={personalInfo} accentColor={accentColor} lang={lang} />
+          <About personalInfo={personalInfo} accentColor={accentColor} lang={lang} />
+          <Skills skills={skills} accentColor={accentColor} lang={lang} />
+          <Projects projects={projects} accentColor={accentColor} lang={lang} onOpenProject={openProject} />
+          <Contact personalInfo={personalInfo} accentColor={accentColor} lang={lang} />
+          <footer className="py-8 bg-[#efeae0] border-t border-stone-200 text-center text-xs text-stone-500 font-semibold">
+            <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <p dir={lang === "ar" ? "rtl" : "ltr"} className="font-sans">
+                {lang === "ar"
+                  ? `طُوِّر بكل شغف بواسطة إسراء حمد © ${new Date().getFullYear()}`
+                  : `Developed with absolute passion by Israa Hamad © ${new Date().getFullYear()}`}
+              </p>
+              <div className="flex gap-4">
+                <a href="#hero" className="hover:text-stone-900 transition-colors">{lang === "ar" ? "الرئيسية" : "Home"}</a>
+                <a href="#about" className="hover:text-stone-900 transition-colors">{lang === "ar" ? "عني" : "About"}</a>
+                <a href="#projects" className="hover:text-stone-900 transition-colors">{lang === "ar" ? "المشاريع" : "Projects"}</a>
+              </div>
+            </div>
+          </footer>
+        </>
+      )}
 
       {/* Password-Protected Administration Sidebar Modal */}
       {isAdminOpen && (
