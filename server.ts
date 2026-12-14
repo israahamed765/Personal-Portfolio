@@ -54,33 +54,26 @@ async function startServer() {
         }
       }
 
+      if (localData && !isPlaceholderPortfolio(localData)) {
+        return res.json(localData);
+      }
+
       const now = Date.now();
       if (now < firestoreReadCooldownUntil) {
-        if (localData && !isPlaceholderPortfolio(localData)) {
-          return res.json(localData);
-        }
         return res.status(503).json({ error: "Firestore quota cooldown; keeping client cache" });
       }
 
       try {
         const firestoreData: any = await getDocument("portfolio/active");
         if (firestoreData && firestoreData.personalInfo) {
-          if (!isPlaceholderPortfolio(firestoreData)) {
-            fs.writeFileSync(activePath, JSON.stringify(firestoreData, null, 2), "utf8");
-            return res.json(firestoreData);
-          }
-          console.warn("[Firebase] Live document looks like sample data; not replacing a real local backup.");
-          if (localData && !isPlaceholderPortfolio(localData)) {
-            return res.json(localData);
-          }
           return res.json(firestoreData);
         }
       } catch (dbErr) {
         const errMsg = dbErr instanceof Error ? dbErr.message : String(dbErr);
         handleFirestoreError(dbErr, "get", "portfolio/active");
-        if (/quota|RESOURCE_EXHAUSTED|429/i.test(errMsg)) {
+        if (/quota|RESOURCE_EXHAUSTED|429|fetch failed|timeout|UND_ERR_CONNECT_TIMEOUT/i.test(errMsg)) {
           firestoreReadCooldownUntil = now + 2 * 60 * 60 * 1000;
-          console.warn("[Firebase] Quota exceeded. Pausing Firestore reads for 2 hours.");
+          console.warn("[Firebase] Pausing Firestore reads for 2 hours after quota or connect failure.");
         }
         console.warn("[Firebase] Firestore load failed, using local backup only:", dbErr);
       }

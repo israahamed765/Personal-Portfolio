@@ -19,11 +19,25 @@ function isPlaceholderPortfolio(data: PortfolioData | null | undefined) {
   return email.includes("example.com") || ids === "proj1,proj2,proj3";
 }
 
+function readCachedPortfolio(): PortfolioData | null {
+  try {
+    const raw = localStorage.getItem("portfolio_local_data");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PortfolioData;
+    if (isPlaceholderPortfolio(parsed)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
-  const [portfolioData, setPortfolioData] = useState<PortfolioData>(defaultPortfolio as PortfolioData);
+  const [portfolioData, setPortfolioData] = useState<PortfolioData>(
+    () => readCachedPortfolio() || (defaultPortfolio as PortfolioData)
+  );
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !readCachedPortfolio());
 
   const [lang, setLang] = useState<"ar" | "en">(encodeURI(localStorage.getItem("portfolio_lang") || "ar") as "ar" | "en");
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -60,17 +74,12 @@ export default function App() {
       setIsAdminLoggedIn(true);
     }
 
-    // 2. Load cached copy from local storage to allow zero-latency instant render
-    const localCopy = localStorage.getItem("portfolio_local_data");
-    if (localCopy) {
-      try {
-        setPortfolioData(JSON.parse(localCopy));
-      } catch (e) {
-        console.error("Stale local storage model:", e);
-      }
+    const cached = readCachedPortfolio();
+    if (cached) {
+      setPortfolioData(cached);
+      setLoading(false);
     }
 
-    // 3. Fetch latest active configuration from Express live database JSON
     fetchLatestPortfolio();
   }, []);
 
@@ -78,8 +87,14 @@ export default function App() {
   // and can replace a good local cache with empty/default data.
 
   const fetchLatestPortfolio = async () => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 8000);
     try {
-      const response = await fetch("/api/portfolio", { cache: "no-store", credentials: "same-origin" });
+      const response = await fetch("/api/portfolio", {
+        cache: "no-store",
+        credentials: "same-origin",
+        signal: controller.signal,
+      });
       const contentType = response.headers.get("content-type") || "";
       if (response.ok && contentType.includes("application/json")) {
         const latestData = await response.json();
@@ -104,6 +119,7 @@ export default function App() {
     } catch (error) {
       console.warn("[Client] Live server offline/rebooting; using local storage/default cache.", error);
     } finally {
+      window.clearTimeout(timer);
       setLoading(false);
     }
   };

@@ -35,12 +35,35 @@ function pick(lang: "ar" | "en", ar?: string, en?: string, fallback = "") {
   return (value || "").trim();
 }
 
-function splitParagraphs(text: string) {
+function splitBlocks(text: string) {
   return text
     .replace(/\r\n/g, "\n")
     .split(/\n{2,}/)
-    .map((paragraph) => paragraph.replace(/\s*\n\s*/g, " ").trim())
+    .map((block) => block.trim())
     .filter(Boolean);
+}
+
+function isMarkdownTable(block: string) {
+  const lines = block.split("\n").map((line) => line.trim()).filter(Boolean);
+  return lines.length >= 2 && lines.filter((line) => line.includes("|")).length >= 2;
+}
+
+function parseMarkdownTable(block: string) {
+  const rows = block
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.includes("|"))
+    .map((line) =>
+      line
+        .replace(/^\|/, "")
+        .replace(/\|$/, "")
+        .split("|")
+        .map((cell) => cell.trim())
+    )
+    .filter((cells) => cells.some((cell) => cell.length > 0) && !cells.every((cell) => /^:?-{3,}:?$/.test(cell)));
+
+  if (rows.length < 2) return null;
+  return { headers: rows[0], body: rows.slice(1) };
 }
 
 function linkify(text: string) {
@@ -68,6 +91,15 @@ function linkify(text: string) {
 }
 
 function renderParagraph(paragraph: string, index: number) {
+  const heading = paragraph.match(/^#{2,3}\s+(.+)$/);
+  if (heading) {
+    return (
+      <p key={index} className="pt-2 font-semibold text-stone-800">
+        {heading[1]}
+      </p>
+    );
+  }
+
   if (/^.{2,80}:$/.test(paragraph)) {
     return (
       <p key={index} className="pt-1 font-semibold text-stone-800">
@@ -87,6 +119,48 @@ function renderParagraph(paragraph: string, index: number) {
   }
 
   return <p key={index}>{linkify(paragraph)}</p>;
+}
+
+function renderBlock(block: string, index: number) {
+  const headingOnly = block.match(/^#{2,3}\s+(.+)$/);
+  if (headingOnly && !block.includes("\n")) {
+    return renderParagraph(block, index);
+  }
+
+  if (isMarkdownTable(block)) {
+    const table = parseMarkdownTable(block);
+    if (table) {
+      return (
+        <div key={index} className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
+          <table className="min-w-full text-start text-[12px] leading-5 sm:text-[13px]">
+            <thead className="bg-stone-50 text-stone-800">
+              <tr>
+                {table.headers.map((header, headerIndex) => (
+                  <th key={`${header}-${headerIndex}`} className="border-b border-stone-200 px-3 py-2 font-semibold">
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {table.body.map((row, rowIndex) => (
+                <tr key={rowIndex} className="align-top even:bg-stone-50/60">
+                  {row.map((cell, cellIndex) => (
+                    <td key={`${rowIndex}-${cellIndex}`} className="border-t border-stone-100 px-3 py-2 text-stone-700">
+                      {linkify(cell)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+  }
+
+  const paragraph = block.replace(/\s*\n\s*/g, " ").trim();
+  return renderParagraph(paragraph, index);
 }
 
 export default function ProjectDetails({ project, accentColor, lang, onBack }: ProjectDetailsProps) {
@@ -189,7 +263,7 @@ export default function ProjectDetails({ project, accentColor, lang, onBack }: P
                 </div>
                 {section.body ? (
                   <div className="space-y-2 text-[13px] leading-6 text-stone-700 sm:text-sm">
-                    {splitParagraphs(section.body).map((paragraph, index) => renderParagraph(paragraph, index))}
+                    {splitBlocks(section.body).map((block, index) => renderBlock(block, index))}
                   </div>
                 ) : null}
 
@@ -235,7 +309,7 @@ export default function ProjectDetails({ project, accentColor, lang, onBack }: P
                       <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
                         <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-stone-500">{t.demoAccessTitle}</p>
                         <div className="space-y-2 text-[13px] leading-6 text-stone-700 sm:text-sm">
-                          {splitParagraphs(demoAccess).map((paragraph, index) => renderParagraph(paragraph, index))}
+                          {splitBlocks(demoAccess).map((block, index) => renderBlock(block, index))}
                         </div>
                       </div>
                     )}
