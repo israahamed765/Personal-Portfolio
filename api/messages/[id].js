@@ -1,3 +1,4 @@
+import { requireAdmin } from "../../lib/admin-auth.js";
 import { deleteDocument } from "../../lib/firestore.js";
 
 export default async function handler(req, res) {
@@ -9,6 +10,8 @@ export default async function handler(req, res) {
       res.setHeader("Allow", "DELETE");
       return res.status(405).json({ error: "Method not allowed" });
     }
+
+    if (!requireAdmin(req, res)) return;
 
     const id = Array.isArray(req.query.id) ? req.query.id[0] : req.query.id;
     if (!id) {

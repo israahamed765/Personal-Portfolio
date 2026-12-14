@@ -1,6 +1,7 @@
 import React from "react";
 import { Download, MessageSquare, ArrowRight, Github, Linkedin, Twitter, Phone } from "lucide-react";
 import { PersonalInfo } from "../types";
+import OptimizedImage from "./OptimizedImage";
 
 interface HeroProps {
   personalInfo: PersonalInfo;
@@ -24,7 +25,7 @@ export default function Hero({ personalInfo, accentColor, lang }: HeroProps) {
     socials: lang === "ar" ? "روابطي الاجتماعية:" : "Social Profiles:",
     interactive: lang === "ar" ? "موقع تفاعلي" : "Interactive Space",
     flexible: lang === "ar" ? "تصميم وإدارة مرنة" : "Highly Flexible Layout",
-    role: lang === "ar" ? "مهندس برمجيات" : "Software Engineer",
+    role: lang === "ar" ? "مطوّرة واجهات أمامية مبتدئة" : "Junior Front-End Developer",
     technologies: lang === "ar" ? "لغات وتقنيات التطوير" : "Dev stack & languages"
   };
 
@@ -32,7 +33,7 @@ export default function Hero({ personalInfo, accentColor, lang }: HeroProps) {
     <section
       id="hero"
       dir={lang === "ar" ? "rtl" : "ltr"}
-      className="relative min-h-[100svh] pt-24 pb-12 sm:pt-28 sm:pb-14 flex items-center justify-center overflow-hidden bg-gradient-to-b from-slate-50 via-slate-100 to-slate-200 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-colors duration-300"
+      className="relative min-h-[100svh] pt-24 pb-16 sm:pt-28 sm:pb-16 flex items-center justify-center overflow-hidden bg-gradient-to-b from-slate-50 via-slate-100 to-slate-200 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 transition-colors duration-300"
     >
       {/* Decorative Blur Spheres */}
       <div className="absolute top-1/4 right-0 w-72 h-72 rounded-full blur-3xl -z-10 animate-pulse duration-[8000ms]" style={{ backgroundColor: `${accentColor}15` }} />
@@ -55,19 +56,20 @@ export default function Hero({ personalInfo, accentColor, lang }: HeroProps) {
               </span>
             </h1>
 
-            <h2 className="text-base sm:text-lg font-semibold text-stone-700">
+            <h2 className="bidi-plain text-base sm:text-lg font-semibold text-stone-700 leading-7">
               {t.title}
             </h2>
 
-            <p className="text-sm sm:text-[15px] text-stone-600 max-w-xl leading-7">
+            <p className="bidi-plain text-sm sm:text-[15px] text-stone-600 max-w-xl leading-7">
               {t.bio}
             </p>
 
             {/* CTA Buttons */}
-            <div className="flex flex-wrap gap-3 pt-2 rtl:justify-start ltr:justify-start">
+            <div className="flex flex-wrap gap-3 pt-3 rtl:justify-start ltr:justify-start">
               <a
                 href="#contact"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-white font-bold text-xs sm:text-sm shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 active:scale-95"
+                aria-label={lang === "ar" ? "الانتقال إلى نموذج التواصل" : "Go to the contact form"}
+                className="inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-xl text-white font-bold text-sm shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 active:scale-95"
                 style={{ backgroundColor: accentColor }}
               >
                 <MessageSquare className="h-4 w-4" />
@@ -80,14 +82,17 @@ export default function Hero({ personalInfo, accentColor, lang }: HeroProps) {
                   href={personalInfo.cvUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-705 text-slate-700 dark:text-slate-200 dark:hover:text-white font-bold text-xs sm:text-sm transition-all duration-300 shadow-sm"
+                  aria-label={t.downloadCV}
+                  className="inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 dark:bg-slate-800 dark:border-slate-700 dark:hover:bg-slate-705 text-slate-700 dark:text-slate-200 dark:hover:text-white font-bold text-sm transition-all duration-300 shadow-sm"
                 >
                   <Download className="h-4 w-4" />
                   {t.downloadCV}
                 </a>
               ) : (
                 <button
+                  type="button"
                   onClick={() => alert(t.cvAlert)}
+                  aria-label={t.noCV}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-200/50 border border-slate-300 hover:bg-slate-200 dark:bg-slate-800/50 dark:border-slate-700/50 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold text-xs sm:text-sm transition-all duration-300"
                 >
                   <Download className="h-4 w-4" />
@@ -97,27 +102,31 @@ export default function Hero({ personalInfo, accentColor, lang }: HeroProps) {
             </div>
 
             {/* Social Icons */}
-            <div className="flex items-center gap-4 pt-6 justify-start border-t border-slate-200 dark:border-slate-800/80 max-w-md">
+            <div className="flex flex-wrap items-center gap-3 pt-6 justify-start border-t border-slate-200 dark:border-slate-800/80 max-w-md">
               <span className="text-xs text-slate-500 font-bold font-mono">{t.socials}</span>
               <div className="flex gap-3">
                 {personalInfo.githubUrl && (
-                  <a href={personalInfo.githubUrl} target="_blank" rel="noopener noreferrer" className="p-2 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-0 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 dark:hover:text-white rounded-xl transition-all shadow-sm">
-                    <Github className="h-5 w-5" />
+                  <a href={personalInfo.githubUrl} target="_blank" rel="noopener noreferrer" aria-label={lang === "ar" ? "GitHub — إسراء حمد" : "GitHub — Israa Hamad"} className="p-2 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-0 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 dark:hover:text-white rounded-xl transition-all shadow-sm">
+                    <Github className="h-5 w-5" aria-hidden="true" />
+                    <span className="sr-only">{lang === "ar" ? "GitHub" : "GitHub"}</span>
                   </a>
                 )}
                 {personalInfo.linkedinUrl && (
-                  <a href={personalInfo.linkedinUrl} target="_blank" rel="noopener noreferrer" className="p-2 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-0 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 dark:hover:text-white rounded-xl transition-all shadow-sm">
-                    <Linkedin className="h-5 w-5" />
+                  <a href={personalInfo.linkedinUrl} target="_blank" rel="noopener noreferrer" aria-label={lang === "ar" ? "LinkedIn — إسراء حمد" : "LinkedIn — Israa Hamad"} className="p-2 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-0 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 dark:hover:text-white rounded-xl transition-all shadow-sm">
+                    <Linkedin className="h-5 w-5" aria-hidden="true" />
+                    <span className="sr-only">LinkedIn</span>
                   </a>
                 )}
                 {personalInfo.twitterUrl && (
-                  <a href={personalInfo.twitterUrl} target="_blank" rel="noopener noreferrer" className="p-2 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-0 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 dark:hover:text-white rounded-xl transition-all shadow-sm">
-                    <Twitter className="h-5 w-5" />
+                  <a href={personalInfo.twitterUrl} target="_blank" rel="noopener noreferrer" aria-label={lang === "ar" ? "X (تويتر) — إسراء حمد" : "X (Twitter) — Israa Hamad"} className="p-2 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-0 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 dark:hover:text-white rounded-xl transition-all shadow-sm">
+                    <Twitter className="h-5 w-5" aria-hidden="true" />
+                    <span className="sr-only">X</span>
                   </a>
                 )}
                 {personalInfo.whatsappUrl && (
-                  <a href={personalInfo.whatsappUrl} target="_blank" rel="noopener noreferrer" className="p-2 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-0 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 dark:hover:text-white rounded-xl transition-all shadow-sm">
-                    <Phone className="h-5 w-5" />
+                  <a href={personalInfo.whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label={lang === "ar" ? "واتساب — إسراء حمد" : "WhatsApp — Israa Hamad"} className="p-2 bg-white dark:bg-slate-800/60 border border-slate-200 dark:border-0 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-400 dark:hover:text-white rounded-xl transition-all shadow-sm">
+                    <Phone className="h-5 w-5" aria-hidden="true" />
+                    <span className="sr-only">WhatsApp</span>
                   </a>
                 )}
               </div>
@@ -125,7 +134,7 @@ export default function Hero({ personalInfo, accentColor, lang }: HeroProps) {
           </div>
 
           {/* Profile Picture / Background Graphic */}
-          <div className="lg:col-span-5 flex justify-center lg:justify-end">
+          <div className="lg:col-span-5 flex justify-center lg:justify-end mt-6 lg:mt-0 pb-8 lg:pb-2">
             <div className="relative w-52 h-52 sm:w-64 sm:h-64 lg:w-72 lg:h-72 group">
               
               {/* Outer Glowing Border */}
@@ -143,9 +152,12 @@ export default function Hero({ personalInfo, accentColor, lang }: HeroProps) {
               {/* Image Frame Container */}
               <div className="absolute inset-0 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800/80 bg-white dark:bg-slate-900 shadow-2xl p-2.5 flex items-center justify-center transition-transform duration-500 group-hover:-translate-y-2">
                 {personalInfo.avatarUrl ? (
-                  <img
+                  <OptimizedImage
                     src={personalInfo.avatarUrl}
                     alt={t.name}
+                    width={288}
+                    height={288}
+                    priority
                     className="w-full h-full object-cover rounded-2xl"
                     referrerPolicy="no-referrer"
                   />
@@ -176,7 +188,7 @@ export default function Hero({ personalInfo, accentColor, lang }: HeroProps) {
               </div>
 
               {/* Float Mini Card Accent */}
-              <div className="absolute -bottom-3 -right-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5 rounded-xl shadow-lg flex items-center gap-2 backdrop-blur-md max-w-[160px]">
+              <div className="absolute bottom-2 end-2 lg:-bottom-3 lg:-end-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2.5 rounded-xl shadow-lg flex items-center gap-2 backdrop-blur-md max-w-[160px]">
                 <div className="p-2 bg-emerald-500/10 text-emerald-500 rounded-xl">
                   <span className="w-2.5 h-2.5 bg-emerald-500 rounded-full inline-block animate-pulse" />
                 </div>

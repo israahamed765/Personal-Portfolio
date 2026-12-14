@@ -105,18 +105,21 @@ export default function Contact({ personalInfo, accentColor, lang }: ContactProp
       title: t.emailCard,
       value: personalInfo.email,
       href: `mailto:${personalInfo.email}`,
+      ariaLabel: lang === "ar" ? `إرسال بريد إلى ${personalInfo.email}` : `Email ${personalInfo.email}`,
       icon: <Mail className="h-5 w-5" style={{ color: accentColor }} />,
     },
     {
       title: t.phoneCard,
       value: personalInfo.phone,
       href: `tel:${personalInfo.phone}`,
+      ariaLabel: lang === "ar" ? `الاتصال على ${personalInfo.phone}` : `Call ${personalInfo.phone}`,
       icon: <Phone className="h-5 w-5" style={{ color: accentColor }} />,
     },
     {
       title: t.addressCard,
       value: t.officeLoc,
-      href: null,
+      href: null as string | null,
+      ariaLabel: t.addressCard,
       icon: <MapPin className="h-5 w-5" style={{ color: accentColor }} />,
     },
   ];
@@ -161,7 +164,7 @@ export default function Contact({ personalInfo, accentColor, lang }: ContactProp
                     <div className="rtl:text-right ltr:text-left">
                       <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">{card.title}</p>
                       {card.href ? (
-                        <a href={card.href} className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 hover:underline break-all">
+                        <a href={card.href} aria-label={card.ariaLabel} className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 hover:underline break-all">
                           {card.value || t.notAvailable}
                         </a>
                       ) : (
@@ -187,67 +190,88 @@ export default function Contact({ personalInfo, accentColor, lang }: ContactProp
             <div className="bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/60 rounded-3xl p-6 sm:p-8 shadow-2xl relative">
               <h3 className="text-xl font-extrabold text-slate-900 dark:text-white mb-6">{t.formHeading}</h3>
 
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form onSubmit={handleSubmit} className="space-y-5" noValidate>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div className="space-y-2 rtl:text-right ltr:text-left">
-                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t.fieldName} <span className="text-rose-500">*</span></label>
+                    <label htmlFor="contact-name" className="text-xs font-bold text-slate-500 dark:text-slate-400">{t.fieldName} <span className="text-rose-500">*</span></label>
                     <input
+                      id="contact-name"
+                      name="name"
                       type="text"
+                      autoComplete="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder={t.placeholderName}
                       required
-                      className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3.5 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-slate-400 dark:focus:border-slate-600 focus:ring-1 focus:ring-slate-400 dark:focus:ring-slate-600 transition-all text-sm rtl:text-right ltr:text-left shadow-sm"
+                      aria-required="true"
+                      aria-invalid={Boolean(error) && !name.trim()}
+                      aria-describedby={error ? "contact-form-status" : undefined}
+                      className="w-full min-h-11 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3.5 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-slate-400 dark:focus:border-slate-600 focus:ring-2 focus:ring-slate-400/40 dark:focus:ring-slate-600 transition-all text-sm rtl:text-right ltr:text-left shadow-sm"
                     />
                   </div>
 
                   <div className="space-y-2 rtl:text-right ltr:text-left">
-                    <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t.fieldEmail} <span className="text-rose-500">*</span></label>
+                    <label htmlFor="contact-email" className="text-xs font-bold text-slate-500 dark:text-slate-400">{t.fieldEmail} <span className="text-rose-500">*</span></label>
                     <input
+                      id="contact-email"
+                      name="email"
                       type="email"
+                      autoComplete="email"
+                      inputMode="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder={t.placeholderEmail}
                       required
-                      className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3.5 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-slate-400 dark:focus:border-slate-600 focus:ring-1 focus:ring-slate-400 dark:focus:ring-slate-600 transition-all text-sm text-left dir-ltr shadow-sm"
+                      aria-required="true"
+                      aria-invalid={Boolean(error) && !email.trim()}
+                      aria-describedby={error ? "contact-form-status" : undefined}
+                      className="w-full min-h-11 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3.5 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-slate-400 dark:focus:border-slate-600 focus:ring-2 focus:ring-slate-400/40 dark:focus:ring-slate-600 transition-all text-sm text-left dir-ltr shadow-sm"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-2 rtl:text-right ltr:text-left">
-                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t.fieldSubject}</label>
+                  <label htmlFor="contact-subject" className="text-xs font-bold text-slate-500 dark:text-slate-400">{t.fieldSubject}</label>
                   <input
+                    id="contact-subject"
+                    name="subject"
                     type="text"
+                    autoComplete="off"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
                     placeholder={t.placeholderSubject}
-                    className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3.5 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-slate-400 dark:focus:border-slate-600 focus:ring-1 focus:ring-slate-400 dark:focus:ring-slate-600 transition-all text-sm rtl:text-right ltr:text-left shadow-sm"
+                    className="w-full min-h-11 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3.5 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-slate-400 dark:focus:border-slate-600 focus:ring-2 focus:ring-slate-400/40 dark:focus:ring-slate-600 transition-all text-sm rtl:text-right ltr:text-left shadow-sm"
                   />
                 </div>
 
                 <div className="space-y-2 rtl:text-right ltr:text-left">
-                  <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t.fieldMsg} <span className="text-rose-500">*</span></label>
+                  <label htmlFor="contact-message" className="text-xs font-bold text-slate-500 dark:text-slate-400">{t.fieldMsg} <span className="text-rose-500">*</span></label>
                   <textarea
+                    id="contact-message"
+                    name="message"
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     placeholder={t.placeholderMsg}
                     rows={5}
                     required
-                    className="w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3.5 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-slate-400 dark:focus:border-slate-600 focus:ring-1 focus:ring-slate-400 dark:focus:ring-slate-600 transition-all text-sm rtl:text-right ltr:text-left leading-relaxed resize-none shadow-sm"
+                    aria-required="true"
+                    aria-invalid={Boolean(error) && !content.trim()}
+                    aria-describedby={error ? "contact-form-status" : undefined}
+                    className="w-full min-h-[8.5rem] bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3.5 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-slate-400 dark:focus:border-slate-600 focus:ring-2 focus:ring-slate-400/40 dark:focus:ring-slate-600 transition-all text-sm rtl:text-right ltr:text-left leading-relaxed resize-none shadow-sm"
                   />
                 </div>
 
                 {/* Submitting Status Toggles */}
                 {error && (
-                  <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-500 dark:text-rose-400 flex items-start gap-3 text-xs leading-relaxed text-right">
+                  <div id="contact-form-status" role="alert" className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-500 dark:text-rose-400 flex items-start gap-3 text-xs leading-relaxed text-right">
                     <AlertCircle className="h-5 w-5 flex-shrink-0" />
                     <span>{error}</span>
                   </div>
                 )}
 
                 {success && (
-                  <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-start gap-3 text-xs leading-relaxed text-right">
+                  <div id="contact-form-status" role="status" className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-start gap-3 text-xs leading-relaxed text-right">
                     <CheckCircle2 className="h-5 w-5 flex-shrink-0" />
                     <span>{success}</span>
                   </div>
@@ -257,7 +281,8 @@ export default function Contact({ personalInfo, accentColor, lang }: ContactProp
                   <button
                     type="submit"
                     disabled={loading}
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-sm text-white hover:scale-105 active:scale-95 transition-all shadow-xl hover:shadow-2xl hover:brightness-110 disabled:opacity-50 select-none cursor-pointer focus:outline-none"
+                    aria-label={loading ? t.btnSending : t.btnSend}
+                    className="inline-flex min-h-11 items-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-sm text-white hover:scale-105 active:scale-95 transition-all shadow-xl hover:shadow-2xl hover:brightness-110 disabled:opacity-50 select-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2"
                     style={{ backgroundColor: accentColor }}
                   >
                     {loading ? (

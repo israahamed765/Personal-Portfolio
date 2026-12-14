@@ -1,6 +1,6 @@
 {
-  "name": "معرض الأعمال الشخصي - إسراء حمد",
-  "description": "معرض أعمال شخصي متكامل لإسراء حمد يعرض المشاريع والمهارات والخبرات المهنية مع لوحة تحكم متطورة",
+  "name": "إسراء حمد | مطوّرة واجهات أمامية مبتدئة | React.js و Next.js",
+  "description": "خريجة هندسة برمجيات، أطوّر واجهات ويب بـ React و Next.js و TypeScript و Tailwind CSS. أركّز على الواجهات المتجاوبة، إمكانية الوصول، ودعم العربية (RTL).",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

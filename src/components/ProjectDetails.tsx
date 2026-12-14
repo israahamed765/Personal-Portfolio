@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { ArrowRight, ExternalLink, Github, Lightbulb, Wrench, Award, Link2 } from "lucide-react";
+import { ArrowRight, ExternalLink, Github, Lightbulb, Wrench, Award, Link2, type LucideIcon } from "lucide-react";
 import { Project } from "../types";
 
 function parseVideoEmbed(raw?: string): { kind: "iframe" | "file"; src: string } | null {
@@ -196,11 +196,17 @@ export default function ProjectDetails({ project, accentColor, lang, onBack }: P
 
   const video = parseVideoEmbed(project.videoUrl);
 
-  const sections = [
+  const sections: Array<{
+    n: string;
+    icon: LucideIcon;
+    title: string;
+    body: string;
+    extra?: "solution" | "links";
+  }> = [
     { n: "01", icon: Lightbulb, title: t.problemTitle, body: problem },
-    { n: "02", icon: Wrench, title: t.solutionTitle, body: solution, extra: "solution" as const },
+    { n: "02", icon: Wrench, title: t.solutionTitle, body: solution, extra: "solution" },
     { n: "03", icon: Award, title: t.impactTitle, body: impact },
-    { n: "04", icon: Link2, title: t.linksTitle, body: "", extra: "links" as const },
+    { n: "04", icon: Link2, title: t.linksTitle, body: "", extra: "links" },
   ];
 
   return (
@@ -213,6 +219,7 @@ export default function ProjectDetails({ project, accentColor, lang, onBack }: P
         <button
           type="button"
           onClick={onBack}
+          aria-label={t.back}
           className="mb-5 inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 shadow-sm transition hover:bg-stone-50"
         >
           <ArrowRight className={`h-3.5 w-3.5 ${lang === "en" ? "rotate-180" : ""}`} />
@@ -220,7 +227,7 @@ export default function ProjectDetails({ project, accentColor, lang, onBack }: P
         </button>
 
         <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.22em] text-stone-500">{t.caseStudy}</p>
-        <h1 className="font-display text-2xl font-medium leading-snug text-stone-900 sm:text-3xl">
+        <h1 className="bidi-plain font-display text-2xl font-medium leading-snug text-stone-900 sm:text-3xl">
           {title}
         </h1>
         {role && (
@@ -284,20 +291,20 @@ export default function ProjectDetails({ project, accentColor, lang, onBack }: P
                   <div className="space-y-4">
                     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                       {project.demoUrl && (
-                        <a href={project.demoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-sm" style={{ backgroundColor: accentColor }}>
-                          <ExternalLink className="h-3.5 w-3.5" />
+                        <a href={project.demoUrl} target="_blank" rel="noopener noreferrer" aria-label={`${t.liveDemo}: ${title}`} className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-sm" style={{ backgroundColor: accentColor }}>
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                           {t.liveDemo}
                         </a>
                       )}
                       {project.institutionUrl && (
-                        <a href={project.institutionUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-bold text-stone-800">
-                          <ExternalLink className="h-3.5 w-3.5" />
+                        <a href={project.institutionUrl} target="_blank" rel="noopener noreferrer" aria-label={`${t.institution}: ${title}`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-bold text-stone-800">
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                           {t.institution}
                         </a>
                       )}
                       {project.githubUrl && (
-                        <a href={project.githubUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-bold text-stone-800">
-                          <Github className="h-3.5 w-3.5" />
+                        <a href={project.githubUrl} target="_blank" rel="noopener noreferrer" aria-label={`${t.repo}: ${title}`} className="inline-flex items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-bold text-stone-800">
+                          <Github className="h-3.5 w-3.5" aria-hidden="true" />
                           {t.repo}
                         </a>
                       )}

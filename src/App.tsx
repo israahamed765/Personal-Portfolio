@@ -11,6 +11,7 @@ import Projects from "./components/Projects";
 import ProjectDetails from "./components/ProjectDetails";
 import Contact from "./components/Contact";
 import AdminPanel from "./components/AdminPanel";
+import { applyDocumentSeo } from "./lib/seo";
 
 function isPlaceholderPortfolio(data: PortfolioData | null | undefined) {
   if (!data?.personalInfo) return true;
@@ -19,16 +20,39 @@ function isPlaceholderPortfolio(data: PortfolioData | null | undefined) {
   return email.includes("example.com") || ids === "proj1,proj2,proj3";
 }
 
+function hasInlineMedia(data: PortfolioData) {
+  const blob = JSON.stringify(data);
+  return blob.includes("data:image") || blob.includes("data:application");
+}
+
 function readCachedPortfolio(): PortfolioData | null {
   try {
     const raw = localStorage.getItem("portfolio_local_data");
     if (!raw) return null;
     const parsed = JSON.parse(raw) as PortfolioData;
-    if (isPlaceholderPortfolio(parsed)) return null;
+    if (isPlaceholderPortfolio(parsed) || hasInlineMedia(parsed)) {
+      localStorage.removeItem("portfolio_local_data");
+      return null;
+    }
     return parsed;
   } catch {
     return null;
   }
+}
+
+function projectHasCaseStudy(project: PortfolioData["projects"][number] | undefined) {
+  if (!project) return false;
+  return Boolean(
+    project.problem ||
+      project.problem_ar ||
+      project.problem_en ||
+      project.solution ||
+      project.solution_ar ||
+      project.solution_en ||
+      project.impact ||
+      project.impact_ar ||
+      project.impact_en
+  );
 }
 
 export default function App() {
@@ -57,22 +81,37 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const syncProjectFromHash = () => {
-      const match = window.location.hash.match(/^#project\/(.+)$/);
+    const syncFromHash = () => {
+      const hash = window.location.hash;
+      if (hash === "#admin") {
+        setIsAdminOpen(true);
+        setActiveProjectId(null);
+        return;
+      }
+      const match = hash.match(/^#project\/(.+)$/);
       setActiveProjectId(match ? decodeURIComponent(match[1]) : null);
+      if (hash !== "#admin") setIsAdminOpen(false);
     };
-    syncProjectFromHash();
-    window.addEventListener("hashchange", syncProjectFromHash);
-    return () => window.removeEventListener("hashchange", syncProjectFromHash);
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
   }, []);
+
+  useEffect(() => {
+    if (isPlaceholderPortfolio(portfolioData)) return;
+    applyDocumentSeo({
+      lang,
+      personalInfo: portfolioData.personalInfo,
+      project: portfolioData.projects.find((project) => project.id === activeProjectId) || null,
+    });
+  }, [lang, portfolioData, activeProjectId]);
 
   // Initialize and load active data
   useEffect(() => {
-    // 1. Check if they were already logged in as admin during this browser session
-    const isSessionAuth = sessionStorage.getItem("portfolio_admin") === "true";
-    if (isSessionAuth) {
-      setIsAdminLoggedIn(true);
-    }
+    fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : { authenticated: false }))
+      .then((data) => setIsAdminLoggedIn(Boolean(data?.authenticated)))
+      .catch(() => setIsAdminLoggedIn(false));
 
     const cached = readCachedPortfolio();
     if (cached) {
@@ -82,6 +121,42 @@ export default function App() {
 
     fetchLatestPortfolio();
   }, []);
+
+  useEffect(() => {
+    if (!activeProjectId) return;
+    const current = portfolioData.projects.find((project) => project.id === activeProjectId);
+    if (projectHasCaseStudy(current)) return;
+    const controller = new AbortController();
+    fetch(`/api/project/${encodeURIComponent(activeProjectId)}`, {
+      cache: "no-store",
+      credentials: "same-origin",
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((project) => {
+        if (!project?.id) return;
+        setPortfolioData((prev) => ({
+          ...prev,
+          projects: prev.projects.map((item) => (item.id === project.id ? { ...item, ...project } : item)),
+        }));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [activeProjectId, portfolioData.projects]);
+
+  useEffect(() => {
+    if (!isAdminOpen) return;
+    const needsFull = portfolioData.projects.some((project) => !projectHasCaseStudy(project));
+    if (!needsFull) return;
+    fetch("/api/portfolio?full=1", { cache: "no-store", credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((full) => {
+        if (full?.personalInfo && !isPlaceholderPortfolio(full)) {
+          setPortfolioData(full);
+        }
+      })
+      .catch(() => {});
+  }, [isAdminOpen, portfolioData.projects]);
 
   // Do not poll Firestore on an interval — it burns the free daily read quota
   // and can replace a good local cache with empty/default data.
@@ -112,7 +187,9 @@ export default function App() {
             setPortfolioData(cached);
           } else {
             setPortfolioData(latestData);
-            localStorage.setItem("portfolio_local_data", JSON.stringify(latestData));
+            if (!hasInlineMedia(latestData)) {
+              localStorage.setItem("portfolio_local_data", JSON.stringify(latestData));
+            }
           }
         }
       }
@@ -129,7 +206,9 @@ export default function App() {
     try {
       // Immediately write to local state and local storage cache for instant UI feedback
       setPortfolioData(updatedData);
-      localStorage.setItem("portfolio_local_data", JSON.stringify(updatedData));
+      if (!hasInlineMedia(updatedData)) {
+        localStorage.setItem("portfolio_local_data", JSON.stringify(updatedData));
+      }
 
       // Push to the server
       const response = await fetch("/api/portfolio", {
@@ -137,8 +216,14 @@ export default function App() {
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "same-origin",
         body: JSON.stringify(updatedData),
       });
+
+      if (response.status === 401) {
+        setIsAdminLoggedIn(false);
+        return false;
+      }
 
       if (response.ok) {
         return true;
@@ -152,7 +237,7 @@ export default function App() {
 
   const handleLogout = () => {
     setIsAdminLoggedIn(false);
-    sessionStorage.removeItem("portfolio_admin");
+    void fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
   };
 
   useEffect(() => {
@@ -190,21 +275,25 @@ export default function App() {
       dir={lang === "ar" ? "rtl" : "ltr"}
       className="relative min-h-screen overflow-x-hidden text-start select-none select-text selection:bg-orange-500/25 selection:text-orange-900 bg-[#f7f4ee] text-stone-800 transition-colors duration-300"
     >
+      <a
+        href="#main-content"
+        className="skip-link"
+      >
+        {lang === "ar" ? "تخطي إلى المحتوى" : "Skip to content"}
+      </a>
       
       {/* Background Grid Pattern */}
       <div className="fixed inset-0 bg-[linear-gradient(to_right,#1e293b08_1px,transparent_1px),linear-gradient(to_bottom,#1e293b08_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none -z-20" />
 
       {/* Navigation Header */}
       <Navbar
-        onAdminClick={() => setIsAdminOpen(true)}
-        isAdminLoggedIn={isAdminLoggedIn}
-        onLogout={handleLogout}
         accentColor={accentColor}
         lang={lang}
         setLang={setLang}
         avatarUrl={personalInfo.avatarUrl}
       />
 
+      <main id="main-content" tabIndex={-1}>
       {activeProject ? (
         <ProjectDetails
           project={activeProject}
@@ -215,7 +304,7 @@ export default function App() {
       ) : (
         <>
           <Hero personalInfo={personalInfo} accentColor={accentColor} lang={lang} />
-          <About personalInfo={personalInfo} accentColor={accentColor} lang={lang} />
+          <About personalInfo={personalInfo} accentColor={accentColor} lang={lang} projectCount={projects.length} />
           <Skills skills={skills} accentColor={accentColor} lang={lang} />
           <Projects projects={projects} accentColor={accentColor} lang={lang} onOpenProject={openProject} />
           <Contact personalInfo={personalInfo} accentColor={accentColor} lang={lang} />
@@ -227,21 +316,33 @@ export default function App() {
                   : `Developed with absolute passion by Israa Hamad © ${new Date().getFullYear()}`}
               </p>
               <div className="flex gap-4">
-                <a href="#hero" className="hover:text-stone-900 transition-colors">{lang === "ar" ? "الرئيسية" : "Home"}</a>
-                <a href="#about" className="hover:text-stone-900 transition-colors">{lang === "ar" ? "عني" : "About"}</a>
-                <a href="#projects" className="hover:text-stone-900 transition-colors">{lang === "ar" ? "المشاريع" : "Projects"}</a>
+                <a href="#hero" className="hover:text-stone-900 transition-colors" aria-label={lang === "ar" ? "الانتقال إلى الرئيسية" : "Go to home"}>
+                  {lang === "ar" ? "الرئيسية" : "Home"}
+                </a>
+                <a href="#about" className="hover:text-stone-900 transition-colors" aria-label={lang === "ar" ? "الانتقال إلى نبذة عني" : "Go to about"}>
+                  {lang === "ar" ? "عني" : "About"}
+                </a>
+                <a href="#projects" className="hover:text-stone-900 transition-colors" aria-label={lang === "ar" ? "الانتقال إلى المشاريع" : "Go to projects"}>
+                  {lang === "ar" ? "المشاريع" : "Projects"}
+                </a>
               </div>
             </div>
           </footer>
         </>
       )}
+      </main>
 
       {/* Password-Protected Administration Sidebar Modal */}
       {isAdminOpen && (
         <AdminPanel
           portfolioData={portfolioData}
           onSave={handleSavePortfolio}
-          onClose={() => setIsAdminOpen(false)}
+          onClose={() => {
+            setIsAdminOpen(false);
+            if (window.location.hash === "#admin") {
+              window.location.hash = "hero";
+            }
+          }}
           onLogout={handleLogout}
           isAdminLoggedIn={isAdminLoggedIn}
           setIsAdminLoggedIn={setIsAdminLoggedIn}

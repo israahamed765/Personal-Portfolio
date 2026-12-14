@@ -1,6 +1,7 @@
 import React from "react";
 import { FolderGit2, Sparkles, Eye } from "lucide-react";
 import { Project } from "../types";
+import OptimizedImage from "./OptimizedImage";
 
 interface ProjectsProps {
   projects: Project[];
@@ -43,7 +44,7 @@ export default function Projects({ projects, accentColor, lang, onOpenProject }:
           <div className="mx-auto mt-4 h-px w-16" style={{ backgroundColor: accentColor }} />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-5">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {projects.length > 0 ? (
             projects.map((project, index) => {
               const projectTitle = pick(lang, project.title_ar, project.title_en, project.title);
@@ -54,9 +55,11 @@ export default function Projects({ projects, accentColor, lang, onOpenProject }:
                 >
                   <div className="relative aspect-[16/10] overflow-hidden bg-stone-100">
                     {project.imageUrl ? (
-                      <img
+                      <OptimizedImage
                         src={project.imageUrl}
                         alt={projectTitle}
+                        width={640}
+                        height={400}
                         className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                         referrerPolicy="no-referrer"
                       />
@@ -78,14 +81,15 @@ export default function Projects({ projects, accentColor, lang, onOpenProject }:
                     </span>
                   </div>
 
-                  <div className="flex flex-1 flex-col p-4">
-                    <h3 className="font-display text-lg font-medium leading-snug text-stone-900">
+                  <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">
+                    <h3 className="bidi-plain font-display text-[1.05rem] font-medium leading-6 text-stone-900 sm:text-lg sm:leading-7">
                       {projectTitle}
                     </h3>
                     <button
                       type="button"
                       onClick={() => onOpenProject(project.id)}
-                      className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold text-white shadow-sm transition hover:scale-[1.02] sm:text-sm"
+                      aria-label={`${t.details}: ${projectTitle}`}
+                      className="mt-auto inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white shadow-sm transition hover:scale-[1.02]"
                       style={{ backgroundColor: accentColor }}
                     >
                       <Eye className="h-4 w-4" />

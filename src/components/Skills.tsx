@@ -65,9 +65,12 @@ export default function Skills({ skills, accentColor, lang }: SkillsProps) {
             const isActive = activeTab === cat.key;
             return (
               <button
+                type="button"
                 key={cat.key}
                 onClick={() => setActiveTab(cat.key as any)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 cursor-pointer focus:outline-none ${
+                aria-pressed={isActive}
+                aria-label={cat.label}
+                className={`flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 cursor-pointer focus:outline-none ${
                   isActive
                     ? "text-white shadow-lg shadow-orange-500/10"
                     : "bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 shadow-sm"

@@ -6,9 +6,10 @@ interface AboutProps {
   personalInfo: PersonalInfo;
   accentColor: string;
   lang: "ar" | "en";
+  projectCount: number;
 }
 
-export default function About({ personalInfo, accentColor, lang }: AboutProps) {
+export default function About({ personalInfo, accentColor, lang, projectCount }: AboutProps) {
   const t = {
     badge: lang === "ar" ? "من أنا؟" : "About Me",
     sectionTitle: lang === "ar" ? "نبذة تعريفية عن مسيرتي" : "A brief introduction about my career",
@@ -31,9 +32,9 @@ export default function About({ personalInfo, accentColor, lang }: AboutProps) {
     card1Title: lang === "ar" ? "الخبرة المهنية" : "Experience",
     card1Value: lang === "ar" ? "تطوير تطبيقات متكاملة" : "Full-stack apps",
     card2Title: lang === "ar" ? "التعليم والدراسة" : "Education & Training",
-    card2Value: lang === "ar" ? "بكالوريوس هندسة حاسبات" : "Bachelor of Software Engineering",
+    card2Value: lang === "ar" ? "بكالوريوس هندسة برمجيات" : "Bachelor of Software Engineering",
     card3Title: lang === "ar" ? "مشاريع منجزة" : "Finished Projects",
-    card3Value: lang === "ar" ? "أكثر من ٢٠ مشروعاً" : "20+ Interactive releases"
+    card3Value: lang === "ar" ? `${projectCount} مشاريع معروضة` : `${projectCount} featured projects`
   };
 
   const infoCards = [
@@ -102,9 +103,14 @@ export default function About({ personalInfo, accentColor, lang }: AboutProps) {
                     <div className="p-3 bg-white dark:bg-slate-800 rounded-2xl flex-shrink-0 shadow-sm border border-slate-100 dark:border-0">
                       {detail.icon}
                     </div>
-                    <div className="rtl:text-right ltr:text-left">
+                    <div className="rtl:text-right ltr:text-left min-w-0">
                       <p className="text-xs font-bold text-slate-400 dark:text-slate-500">{detail.label}</p>
-                      <p className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 select-all break-all">{detail.value || t.notAvailable}</p>
+                      <p
+                        dir={detail.value && /@|^\+?\d/.test(detail.value) ? "ltr" : undefined}
+                        className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 select-all break-all"
+                      >
+                        {detail.value || t.notAvailable}
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -125,9 +131,9 @@ export default function About({ personalInfo, accentColor, lang }: AboutProps) {
             </div>
 
             {/* Quick stats badges row */}
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {infoCards.map((card) => (
-                <div key={card.id} className="bg-slate-50/40 dark:bg-slate-900/40 border border-slate-200/40 dark:border-slate-800/40 p-4 rounded-2xl text-center flex flex-col items-center justify-center space-y-2">
+                <div key={card.id} className="bg-slate-50/40 dark:bg-slate-900/40 border border-slate-200/40 dark:border-slate-800/40 p-4 rounded-2xl text-center flex flex-col items-center justify-center space-y-2 min-h-[6.5rem]">
                   <div className="p-2 bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200/50 dark:border-0">
                     {card.icon}
                   </div>
@@ -143,7 +149,7 @@ export default function About({ personalInfo, accentColor, lang }: AboutProps) {
             <div className="bg-slate-50/50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800/60 rounded-3xl p-6 sm:p-8 shadow-lg">
               <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mb-4">{t.careerHeading}</h3>
               
-              <div className="text-slate-750 dark:text-slate-300 space-y-4 text-sm sm:text-base leading-relaxed font-medium whitespace-pre-wrap">
+              <div className="bidi-plain text-slate-750 dark:text-slate-300 space-y-4 text-sm sm:text-base leading-8 font-medium whitespace-pre-wrap">
                 {t.aboutText}
               </div>
 

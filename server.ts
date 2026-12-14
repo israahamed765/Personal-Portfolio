@@ -1,8 +1,25 @@
+import "dotenv/config";
 import express from "express";
 import path from "path";
 import fs from "fs";
 import { createServer as createViteServer } from "vite";
+import {
+  clearLoginAttempts,
+  consumeLoginAttempt,
+  createSessionToken,
+  isAdminAuthenticated,
+  isAdminConfigured,
+  passwordsMatch,
+  requireAdmin,
+  sessionCookieHeader,
+} from "./lib/admin-auth.js";
 import { deleteDocument, getDocument, listDocuments, setDocument } from "./lib/firestore.js";
+import {
+  isFirestoreCoolingDown,
+  isQuotaError,
+  markFirestoreCooldown,
+} from "./lib/firestore-guard.js";
+import { findProject, slimPortfolio } from "./lib/portfolio-payload.js";
 
 function handleFirestoreError(error: unknown, operationType: string, path: string | null) {
   const errMsg = error instanceof Error ? error.message : String(error);
@@ -42,6 +59,39 @@ async function startServer() {
 
   // --- API Routes ---
 
+  app.post("/api/auth/login", (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (!isAdminConfigured()) {
+      return res.status(503).json({ error: "Admin is not configured" });
+    }
+    const attempt = consumeLoginAttempt(req);
+    if (!attempt.allowed) {
+      res.setHeader("Retry-After", "900");
+      return res.status(429).json({ error: "Too many login attempts" });
+    }
+    if (!passwordsMatch(req.body?.password)) {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+    const token = createSessionToken();
+    if (!token) {
+      return res.status(503).json({ error: "Admin is not configured" });
+    }
+    clearLoginAttempts(req);
+    res.setHeader("Set-Cookie", sessionCookieHeader(token));
+    return res.json({ success: true });
+  });
+
+  app.post("/api/auth/logout", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Set-Cookie", sessionCookieHeader("", { clear: true }));
+    return res.json({ success: true });
+  });
+
+  app.get("/api/auth/session", (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({ authenticated: isAdminAuthenticated(req) });
+  });
+
   // 1. Get Portfolio Data (read-only: never write sample/local data back to Firestore)
   app.get("/api/portfolio", async (req, res) => {
     try {
@@ -54,8 +104,11 @@ async function startServer() {
         }
       }
 
+      const wantFull = req.query.full === "1" || req.query.full === "true";
+      const respond = (payload: unknown) => res.json(wantFull ? payload : slimPortfolio(payload));
+
       if (localData && !isPlaceholderPortfolio(localData)) {
-        return res.json(localData);
+        return respond(localData);
       }
 
       const now = Date.now();
@@ -66,20 +119,21 @@ async function startServer() {
       try {
         const firestoreData: any = await getDocument("portfolio/active");
         if (firestoreData && firestoreData.personalInfo) {
-          return res.json(firestoreData);
+          return respond(firestoreData);
         }
       } catch (dbErr) {
         const errMsg = dbErr instanceof Error ? dbErr.message : String(dbErr);
         handleFirestoreError(dbErr, "get", "portfolio/active");
-        if (/quota|RESOURCE_EXHAUSTED|429|fetch failed|timeout|UND_ERR_CONNECT_TIMEOUT/i.test(errMsg)) {
+        if (isQuotaError(errMsg) || /fetch failed|timeout|UND_ERR_CONNECT_TIMEOUT/i.test(errMsg)) {
           firestoreReadCooldownUntil = now + 2 * 60 * 60 * 1000;
+          markFirestoreCooldown();
           console.warn("[Firebase] Pausing Firestore reads for 2 hours after quota or connect failure.");
         }
         console.warn("[Firebase] Firestore load failed, using local backup only:", dbErr);
       }
 
       if (localData && !isPlaceholderPortfolio(localData)) {
-        return res.json(localData);
+        return respond(localData);
       }
       return res.status(503).json({ error: "Portfolio unavailable; refusing to serve sample fallback" });
     } catch (error) {
@@ -88,8 +142,30 @@ async function startServer() {
     }
   });
 
+  app.get("/api/project/:id", async (req, res) => {
+    try {
+      let localData: any = null;
+      if (fs.existsSync(activePath)) {
+        try {
+          localData = JSON.parse(fs.readFileSync(activePath, "utf8"));
+        } catch (e) {
+          console.error("Error reading local active data:", e);
+        }
+      }
+      const localProject = findProject(localData, req.params.id);
+      if (localProject) {
+        return res.json(localProject);
+      }
+      return res.status(404).json({ error: "Project not found" });
+    } catch (error) {
+      console.error("Error loading project:", error);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   // 2. Save/Update Portfolio Data
   app.post("/api/portfolio", async (req, res) => {
+    if (!requireAdmin(req, res)) return;
     try {
       const data = req.body;
       if (isPlaceholderPortfolio(data)) {
@@ -116,22 +192,39 @@ async function startServer() {
 
   // 3. Get Contact Messages
   app.get("/api/messages", async (req, res) => {
+    if (!requireAdmin(req, res)) return;
     try {
+      const readLocalMessages = () => {
+        if (!fs.existsSync(messagesPath)) return null;
+        try {
+          const parsed = JSON.parse(fs.readFileSync(messagesPath, "utf8"));
+          return Array.isArray(parsed) ? parsed : null;
+        } catch {
+          return null;
+        }
+      };
+
+      if (isFirestoreCoolingDown()) {
+        const localMessages = readLocalMessages();
+        if (localMessages) return res.json(localMessages);
+        return res.status(503).json({ error: "Inbox temporarily unavailable" });
+      }
+
       try {
-        const messages = await listDocuments<any>("messages");
-        messages.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+        const messages = await listDocuments("messages");
+        messages.sort(
+          (a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
+        );
         return res.json(messages);
       } catch (dbErr) {
         handleFirestoreError(dbErr, "list", "messages");
+        if (isQuotaError(dbErr)) markFirestoreCooldown();
         console.warn("[Firebase] Firestore messages fetch failed, falling back:", dbErr);
       }
 
-      if (fs.existsSync(messagesPath)) {
-        const data = fs.readFileSync(messagesPath, "utf8");
-        return res.json(JSON.parse(data));
-      } else {
-        return res.json([]);
-      }
+      const localMessages = readLocalMessages();
+      if (localMessages) return res.json(localMessages);
+      return res.status(503).json({ error: "Inbox temporarily unavailable" });
     } catch (error) {
       console.error("Error loading messages:", error);
       return res.status(500).json({ error: "Internal server error" });
@@ -185,6 +278,7 @@ async function startServer() {
 
   // 5. Delete Contact Message
   app.delete("/api/messages/:id", async (req, res) => {
+    if (!requireAdmin(req, res)) return;
     try {
       const { id } = req.params;
 

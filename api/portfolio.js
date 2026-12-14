@@ -1,4 +1,6 @@
 import { createRequire } from "node:module";
+import { requireAdmin } from "../lib/admin-auth.js";
+import { slimPortfolio } from "../lib/portfolio-payload.js";
 import { getDocument, setDocument } from "../lib/firestore.js";
 
 const require = createRequire(import.meta.url);
@@ -36,8 +38,10 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === "GET") {
+      const wantFull = req.query.full === "1" || req.query.full === "true";
+      const respond = (payload) => res.status(200).json(wantFull ? payload : slimPortfolio(payload));
       if (localBackup?.personalInfo && !isPlaceholderPortfolio(localBackup)) {
-        return res.status(200).json(localBackup);
+        return respond(localBackup);
       }
       try {
         const data = await getDocument("portfolio/active");
@@ -45,7 +49,7 @@ export default async function handler(req, res) {
         if (!payload) {
           return res.status(404).json({ error: "Portfolio data not found" });
         }
-        return res.status(200).json(payload);
+        return respond(payload);
       } catch (error) {
         console.error("[api/portfolio] Firestore GET failed:", error);
         return res.status(503).json({ error: "Portfolio unavailable" });
@@ -53,6 +57,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === "POST") {
+      if (!requireAdmin(req, res)) return;
       const data = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
       if (!data || typeof data !== "object") {
         return res.status(400).json({ error: "Invalid portfolio payload" });

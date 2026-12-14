@@ -1,4 +1,10 @@
+import { requireAdmin } from "../lib/admin-auth.js";
 import { listDocuments, setDocument } from "../lib/firestore.js";
+import {
+  isFirestoreCoolingDown,
+  isQuotaError,
+  markFirestoreCooldown,
+} from "../lib/firestore-guard.js";
 
 function sortByTimestamp(messages) {
   return messages.sort(
@@ -12,8 +18,20 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === "GET") {
-      const messages = await listDocuments("messages");
-      return res.status(200).json(sortByTimestamp(messages));
+      if (!requireAdmin(req, res)) return;
+      if (isFirestoreCoolingDown()) {
+        return res.status(503).json({ error: "Inbox temporarily unavailable" });
+      }
+      try {
+        const messages = await listDocuments("messages");
+        return res.status(200).json(sortByTimestamp(messages));
+      } catch (error) {
+        if (isQuotaError(error)) {
+          markFirestoreCooldown();
+          return res.status(503).json({ error: "Inbox temporarily unavailable" });
+        }
+        throw error;
+      }
     }
 
     if (req.method === "POST") {

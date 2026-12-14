@@ -73,6 +73,7 @@ export default function AdminPanel({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authLoading, setAuthLoading] = useState(false);
 
   // Active Admin Tab
   const [activeTab, setActiveTab] = useState<"hero" | "about" | "skills" | "projects" | "inbox" | "backup">("hero");
@@ -102,38 +103,70 @@ export default function AdminPanel({
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "success" | "error">("idle");
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [msgLoading, setMsgLoading] = useState(false);
+  const [inboxError, setInboxError] = useState<string | null>(null);
 
-  // Load guestbook messages if authenticated
   useEffect(() => {
-    if (isAdminLoggedIn) {
+    if (isAdminLoggedIn && activeTab === "inbox") {
       loadMessages();
     }
-  }, [isAdminLoggedIn]);
+  }, [isAdminLoggedIn, activeTab]);
 
   const loadMessages = async () => {
     setMsgLoading(true);
+    setInboxError(null);
     try {
       const res = await fetch("/api/messages", { cache: "no-store", credentials: "same-origin" });
+      if (res.status === 401) {
+        setIsAdminLoggedIn(false);
+        return;
+      }
+      if (res.status === 503) {
+        setInboxError("صندوق الرسائل غير متاح مؤقتاً بسبب حد استخدام قاعدة البيانات. لم يُحذف أي شيء.");
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
-        setMessages(data);
+        setMessages(Array.isArray(data) ? data : []);
+      } else {
+        setInboxError("تعذر تحميل الرسائل.");
       }
     } catch (err) {
       console.error("Error loading messages:", err);
+      setInboxError("تعذر الاتصال بالخادم لتحميل الرسائل.");
     } finally {
       setMsgLoading(false);
     }
   };
 
-  const handleAuthSubmit = (e: React.FormEvent) => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === "ISRAA059") {
-      setIsAdminLoggedIn(true);
-      setAuthError(null);
-      // Save session
-      sessionStorage.setItem("portfolio_admin", "true");
-    } else {
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ password }),
+      });
+      if (res.ok) {
+        setIsAdminLoggedIn(true);
+        setPassword("");
+        return;
+      }
+      if (res.status === 503) {
+        setAuthError("الخادم غير مهيأ للمصادقة. أضيفي متغيرات الإدارة على الخادم ثم أعيدي المحاولة.");
+        return;
+      }
+      if (res.status === 429) {
+        setAuthError("محاولات كثيرة. انتظري ربع ساعة ثم حاولي مرة أخرى.");
+        return;
+      }
       setAuthError("كلمة المرور غير صحيحة! يرجى المحاولة مرة أخرى.");
+    } catch {
+      setAuthError("تعذر الاتصال بالخادم. تحققي من الشبكة ثم حاولي مرة أخرى.");
+    } finally {
+      setAuthLoading(false);
     }
   };
 
@@ -414,7 +447,11 @@ export default function AdminPanel({
   const handleDeleteMessage = async (id: string) => {
     if (!confirm("هل أنت متأكد من رغبتك في حذف هذه الرسالة نهائياً؟")) return;
     try {
-      const res = await fetch(`/api/messages/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/messages/${id}`, { method: "DELETE", credentials: "same-origin" });
+      if (res.status === 401) {
+        setIsAdminLoggedIn(false);
+        return;
+      }
       if (res.ok) {
         setMessages(messages.filter((msg) => msg.id !== id));
       }
@@ -476,7 +513,9 @@ export default function AdminPanel({
           className="relative bg-white border border-slate-200 rounded-3xl w-full max-w-md p-6 sm:p-8 flex flex-col space-y-6 shadow-xl text-right"
         >
           <button 
+            type="button"
             onClick={onClose}
+            aria-label="إغلاق لوحة الإدارة"
             className="absolute top-4 left-4 p-2 text-slate-500 hover:text-slate-900 rounded-xl transition-colors hover:bg-slate-100"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -492,22 +531,29 @@ export default function AdminPanel({
  
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-600 flex items-center justify-between pb-1">
+              <label htmlFor="admin-password" className="text-xs font-bold text-slate-600 flex items-center justify-between pb-1">
                 <span>كلمة المرور الإشرافية</span>
               </label>
               <div className="relative">
                 <input
+                  id="admin-password"
+                  name="password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••••••"
                   className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-12 pr-4 py-3.5 text-center font-mono placeholder-slate-400 text-slate-800 focus:outline-none focus:border-slate-400 transition-all text-sm tracking-widest"
                   required
+                  aria-required="true"
+                  aria-invalid={Boolean(authError)}
+                  aria-describedby={authError ? "admin-auth-error" : undefined}
                   autoFocus
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
                   className="absolute left-4 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-slate-800 transition-colors"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -516,7 +562,7 @@ export default function AdminPanel({
             </div>
  
             {authError && (
-              <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 text-xs flex items-start gap-2.5">
+              <div id="admin-auth-error" role="alert" className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 text-xs flex items-start gap-2.5">
                 <ShieldAlert className="h-4.5 w-4.5 flex-shrink-0 mt-0.5" />
                 <span>{authError}</span>
               </div>
@@ -524,10 +570,11 @@ export default function AdminPanel({
  
             <button
               type="submit"
-              className="w-full py-4 rounded-2xl font-bold bg-orange-500 hover:bg-orange-600 font-sans text-sm text-white shadow-xl hover:shadow-2xl transition-all hover:scale-[1.02] flex items-center justify-center gap-2 cursor-pointer focus:outline-none"
+              disabled={authLoading}
+              className="w-full py-4 rounded-2xl font-bold bg-orange-500 hover:bg-orange-600 font-sans text-sm text-white shadow-xl hover:shadow-2xl transition-all hover:scale-[1.02] flex items-center justify-center gap-2 cursor-pointer focus:outline-none disabled:opacity-60 disabled:hover:scale-100"
             >
               <Key className="h-4 w-4" />
-              فك قفل الإدارة
+              {authLoading ? "جارٍ التحقق..." : "فك قفل الإدارة"}
             </button>
           </form>
         </motion.div>
@@ -637,7 +684,7 @@ export default function AdminPanel({
                     </div>
                     <div className="text-right">
                       <h3 className="text-sm font-black text-slate-850">إدارة المهندس</h3>
-                      <p className="text-[9px] text-slate-500 font-mono">ISRAA059 ACTIVE</p>
+                      <p className="text-[9px] text-slate-500 font-mono">جلسة آمنة</p>
                     </div>
                   </div>
                   
@@ -741,7 +788,7 @@ export default function AdminPanel({
               </div>
               <div className="text-right">
                 <h3 className="text-sm font-black text-slate-800 font-sans">إدارة المهندس</h3>
-                <p className="text-[9px] text-slate-500 font-mono">ISRAA059 ACTIVE</p>
+                <p className="text-[9px] text-slate-500 font-mono">جلسة آمنة</p>
               </div>
             </div>
           </div>
@@ -1750,6 +1797,10 @@ export default function AdminPanel({
                     <div className="flex-1 flex flex-col items-center justify-center py-12">
                       <span className="w-8 h-8 border-2 border-orange-500/30 border-t-orange-500 rounded-full animate-spin mb-2" />
                       <p className="text-xs text-slate-500">جاري جلب الرسائل الأخيرة من الخادم...</p>
+                    </div>
+                  ) : inboxError ? (
+                    <div className="flex-1 flex flex-col items-center justify-center py-12 text-center px-6">
+                      <p className="text-sm text-amber-300">{inboxError}</p>
                     </div>
                   ) : messages.length > 0 ? (
                     <div className="flex-1 space-y-4 overflow-y-auto max-h-[480px] pr-1">
