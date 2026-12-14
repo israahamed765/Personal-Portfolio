@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { requireAdmin } from "../lib/admin-auth.js";
-import { slimPortfolio } from "../lib/portfolio-payload.js";
+import { preserveCaseStudies, slimPortfolio } from "../lib/portfolio-payload.js";
 import { getDocument, setDocument } from "../lib/firestore.js";
 
 const require = createRequire(import.meta.url);
@@ -65,7 +65,8 @@ export default async function handler(req, res) {
       if (isPlaceholderPortfolio(data)) {
         return res.status(400).json({ error: "Refusing to save placeholder portfolio data" });
       }
-      await setDocument("portfolio/active", data);
+      const dataToSave = preserveCaseStudies(data, localBackup);
+      await setDocument("portfolio/active", dataToSave);
       return res.status(200).json({ success: true, message: "Portfolio updated successfully" });
     }
 

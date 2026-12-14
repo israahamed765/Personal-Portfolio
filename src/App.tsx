@@ -12,6 +12,7 @@ import ProjectDetails from "./components/ProjectDetails";
 import Contact from "./components/Contact";
 import AdminPanel from "./components/AdminPanel";
 import { applyDocumentSeo } from "./lib/seo";
+import { preserveCaseStudies } from "../lib/portfolio-payload.js";
 
 function isPlaceholderPortfolio(data: PortfolioData | null | undefined) {
   if (!data?.personalInfo) return true;
@@ -186,9 +187,12 @@ export default function App() {
           if (incomingIsSample && cachedIsReal) {
             setPortfolioData(cached);
           } else {
-            setPortfolioData(latestData);
-            if (!hasInlineMedia(latestData)) {
-              localStorage.setItem("portfolio_local_data", JSON.stringify(latestData));
+            const merged = cachedIsReal
+              ? (preserveCaseStudies(latestData, cached) as PortfolioData)
+              : latestData;
+            setPortfolioData(merged);
+            if (!hasInlineMedia(merged)) {
+              localStorage.setItem("portfolio_local_data", JSON.stringify(merged));
             }
           }
         }
@@ -204,10 +208,11 @@ export default function App() {
   // Save updated portfolio data to backend
   const handleSavePortfolio = async (updatedData: PortfolioData): Promise<boolean> => {
     try {
+      const dataToSave = preserveCaseStudies(updatedData, portfolioData) as PortfolioData;
       // Immediately write to local state and local storage cache for instant UI feedback
-      setPortfolioData(updatedData);
-      if (!hasInlineMedia(updatedData)) {
-        localStorage.setItem("portfolio_local_data", JSON.stringify(updatedData));
+      setPortfolioData(dataToSave);
+      if (!hasInlineMedia(dataToSave)) {
+        localStorage.setItem("portfolio_local_data", JSON.stringify(dataToSave));
       }
 
       // Push to the server
@@ -217,7 +222,7 @@ export default function App() {
           "Content-Type": "application/json",
         },
         credentials: "same-origin",
-        body: JSON.stringify(updatedData),
+        body: JSON.stringify(dataToSave),
       });
 
       if (response.status === 401) {

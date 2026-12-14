@@ -19,7 +19,7 @@ import {
   isQuotaError,
   markFirestoreCooldown,
 } from "./lib/firestore-guard.js";
-import { findProject, slimPortfolio } from "./lib/portfolio-payload.js";
+import { findProject, preserveCaseStudies, slimPortfolio } from "./lib/portfolio-payload.js";
 
 function handleFirestoreError(error: unknown, operationType: string, path: string | null) {
   const errMsg = error instanceof Error ? error.message : String(error);
@@ -172,11 +172,21 @@ async function startServer() {
         return res.status(400).json({ error: "Refusing to save placeholder portfolio data" });
       }
 
+      let existingLocal = null;
+      if (fs.existsSync(activePath)) {
+        try {
+          existingLocal = JSON.parse(fs.readFileSync(activePath, "utf8"));
+        } catch {
+          existingLocal = null;
+        }
+      }
+      const dataToSave = preserveCaseStudies(data, existingLocal);
+
       // 1. Always save locally as a backup
-      fs.writeFileSync(activePath, JSON.stringify(data, null, 2), "utf8");
+      fs.writeFileSync(activePath, JSON.stringify(dataToSave, null, 2), "utf8");
 
       try {
-        await setDocument("portfolio/active", data);
+        await setDocument("portfolio/active", dataToSave);
         console.log("[Firebase] Successfully saved update to Firestore!");
       } catch (dbErr) {
         handleFirestoreError(dbErr, "write", "portfolio/active");
