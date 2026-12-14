@@ -36,6 +36,9 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === "GET") {
+      if (localBackup?.personalInfo && !isPlaceholderPortfolio(localBackup)) {
+        return res.status(200).json(localBackup);
+      }
       try {
         const data = await getDocument("portfolio/active");
         const payload = pickSafePayload(data);
@@ -45,9 +48,6 @@ export default async function handler(req, res) {
         return res.status(200).json(payload);
       } catch (error) {
         console.error("[api/portfolio] Firestore GET failed:", error);
-        if (localBackup?.personalInfo && !isPlaceholderPortfolio(localBackup)) {
-          return res.status(200).json(localBackup);
-        }
         return res.status(503).json({ error: "Portfolio unavailable" });
       }
     }
